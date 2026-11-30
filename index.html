@@ -133,7 +133,7 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .newgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 12px;align-items:center;margin:12px 0}
 .newgrid input,#addBk input{font-size:16px}
 .scroll{overflow-x:auto}
-@media(max-width:600px){.rate{grid-template-columns:repeat(2,minmax(0,1fr))}.conj{grid-template-columns:minmax(0,1fr)}.sol{grid-column:1}.stats{gap:10px;flex-basis:100%;order:2}
+@media(max-width:600px){.rate{grid-template-columns:repeat(2,minmax(0,1fr))}.conj{grid-template-columns:6.2em minmax(0,1fr);gap:6px 8px}.conj label{font-size:13px;line-height:1.2}.conj input{min-height:40px;padding:6px 10px}.sol{grid-column:2}.stats{gap:10px;flex-basis:100%;order:2}
 table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--soft);font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .25s}.card.flip{animation:fl .3s}@keyframes fl{from{transform:rotateX(14deg);opacity:.6}}}
 </style>
@@ -206,6 +206,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 
   <section id="v-verbs" hidden>
+    <div class="bar"><select id="vSel" aria-label="Verb auswählen" style="flex:1;max-width:340px"></select></div>
     <div class="card">
       <div class="meta">Präsens (presente de indicativo)</div>
       <div class="big"><span id="vInf"></span> <button class="say" id="vSay" aria-label="Vorlesen">🔊</button></div>
@@ -214,9 +215,11 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <div class="keys" id="vKeys" style="justify-content:center"></div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
           <button class="btn" type="submit">Prüfen</button>
+          <button class="btn ghost" type="button" id="vShow">Konjugation ansehen</button>
           <button class="btn ghost" type="button" id="vNext">Nächstes Verb</button>
         </div>
       </form>
+      <div id="vTab" hidden></div>
       <div class="fb" id="vFb" aria-live="polite"></div>
     </div>
   </section>
@@ -665,6 +668,7 @@ let vv=null,lastIn=null;
 function nextVerb(pick){let n=pick&&VERBS.find(v=>v.es===pick.es);if(!n)do{n=VERBS[Math.floor(Math.random()*VERBS.length)]}while(VERBS.length>1&&n===vv);vv=n;
  $('vInf').textContent=vv.es;$('vDe').innerHTML=esc(vv.de)+' '+(IRR[vv.es]?irrTag(vv.es):irrTag(vv.es)+` <span class="meta">(-${vv.es.slice(-2)})</span>`);
  $('vGrid').innerHTML=P.map((p,i)=>`<label for="c${i}">${p}</label><input type="text" id="c${i}" autocapitalize="off" spellcheck="false" style="font-size:18px">`).join('');
+ $('vSel').value=vv.es;$('vTab').hidden=true;$('vTab').innerHTML='';$('vShow').textContent='Konjugation ansehen';
  $('vGrid').querySelectorAll('input').forEach(i=>i.onfocus=()=>lastIn=i);lastIn=$('c0');$('vFb').textContent='';$('vFb').className='fb'}
 $('vForm').onsubmit=e=>{e.preventDefault();const f=conj(vv.es);let right=0,acc=0;
  $('vGrid').querySelectorAll('.sol').forEach(x=>x.remove());
@@ -673,7 +677,10 @@ $('vForm').onsubmit=e=>{e.preventDefault();const f=conj(vv.es);let right=0,acc=0
   else if(norm(v)===norm(s)){inp.classList.add('ok');right++;acc++;inp.insertAdjacentHTML('afterend',`<div class="sol">Akzent: ${esc(s)}</div>`)}
   else{inp.classList.add('bad');inp.insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}${s!==regc(vv.es)[i]?' <span class="irrtag" style="font-size:11px">unregelmäßig</span>':''}</div>`)}});
  const fb=$('vFb');fb.className='fb '+(right===6?'ok':'bad');fb.textContent=right===6?(acc?`Alle richtig – ${acc}× Akzent prüfen.`:'¡Perfecto! Alle sechs richtig.'):`${right} von 6 richtig.`};
-$('vNext').onclick=nextVerb;$('vSay').onclick=()=>say(vv?conj(vv.es).join(', '):'');
+$('vNext').onclick=()=>nextVerb();
+$('vSel').innerHTML=VERBS.map(v=>`<option value="${esc(v.es)}">${esc(v.es)} – ${esc(v.de)}${IRR[v.es]?' ● unregelmäßig':''}</option>`).join('');
+$('vSel').onchange=()=>nextVerb(VERBS.find(v=>v.es===$('vSel').value));
+$('vShow').onclick=()=>{const t=$('vTab'),o=t.hidden;t.hidden=!o;t.innerHTML=o?conjTable(vv.es):'';$('vShow').textContent=o?'Konjugation ausblenden':'Konjugation ansehen'};$('vSay').onclick=()=>say(vv?conj(vv.es).join(', '):'');
 keys($('vKeys'),()=>lastIn);
 
 /* ---------- Wortliste ---------- */
