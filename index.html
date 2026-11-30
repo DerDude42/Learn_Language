@@ -71,6 +71,9 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.sdiff{font:600 20px/1.6 Outfit,sans-serif;margin:6px 0}
+.sdiff .ok{color:var(--ok)}.sdiff .ac{color:#b7791f;text-decoration:underline dotted}.sdiff .no{color:var(--bad);text-decoration:underline wavy;text-underline-offset:4px}
+.sdiff .ex{color:var(--soft);font-size:15px;text-decoration:line-through}
 .full .prose{font:500 clamp(21px,4.4vw,27px)/1.75 Outfit,sans-serif;margin:4px 0 12px;max-width:62ch;text-wrap:pretty}
 .full .prose .w{padding:0 1px;line-height:1.3}
 .full .prose.tr{font:italic 400 18px/1.6 "Source Sans 3",sans-serif;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:12px}
@@ -157,6 +160,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <button class="tab" role="tab" data-v="books" aria-selected="false">Bücher</button>
     <button class="tab" role="tab" data-v="cards" aria-selected="true">Karteikarten</button>
     <button class="tab" role="tab" data-v="type" aria-selected="false">Schreiben</button>
+    <button class="tab" role="tab" data-v="sent" aria-selected="false">Sätze schreiben</button>
     <button class="tab" role="tab" data-v="verbs" aria-selected="false">Konjugieren</button>
     <button class="tab" role="tab" data-v="list" aria-selected="false">Wortliste</button>
   </nav>
@@ -206,6 +210,31 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div class="rate" id="tRate" hidden></div>
     </div>
     <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben. Nach dem Prüfen bewertest du wie bei den Karteikarten (Nochmal / Schwer / Gut / Leicht, Tasten 1–4, Enter = Vorschlag). Beim Schreiben gilt ein eigener Wiederholungsplan, unabhängig von den Karteikarten; ab 3 Wochen Abstand oder mit „Kann ich sicher“ ist ein Wort beherrscht.</p>
+  </section>
+
+  <section id="v-sent" hidden>
+    <div class="bar">
+      <select id="sBook" aria-label="Buch" style="flex:1;max-width:300px"></select>
+      <select id="sMode" aria-label="Übungsart"><option value="tr">Übersetzen: Deutsch → Spanisch</option><option value="dict">Diktat: hören → Spanisch</option></select>
+    </div>
+    <div class="card">
+      <div class="meta" id="sMeta"></div>
+      <div class="big" id="sQ" style="font-size:clamp(22px,5vw,32px);line-height:1.3"></div>
+      <div id="sHint"></div>
+      <form id="sForm" autocomplete="off">
+        <textarea id="sIn" rows="2" aria-label="Dein Satz" autocapitalize="off" spellcheck="false" style="width:100%;font:20px/1.4 'Source Sans 3',sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical"></textarea>
+        <div class="keys" id="sKeys"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn" type="submit" id="sGo">Prüfen</button>
+          <button class="btn ghost" type="button" id="sSay">Anhören</button>
+          <button class="btn ghost" type="button" id="sSkip">Lösung zeigen</button>
+          <button class="btn ghost" type="button" id="sMast" hidden>Kann ich sicher – nicht mehr zeigen</button>
+        </div>
+      </form>
+      <div class="fb" id="sFb" aria-live="polite" style="text-align:left"></div>
+      <div class="rate" id="sRate" hidden></div>
+    </div>
+    <p class="hint">Ganze Sätze aus den Büchern schreiben – als Übersetzung oder als Diktat. Satzzeichen und Groß-/Kleinschreibung zählen nicht, fehlende Akzente werden angemerkt. Falsche oder fehlende Wörter sind rot markiert. Enter = Prüfen bzw. Vorschlag übernehmen, Umschalt+Enter = neue Zeile, 1–4 = bewerten. Eigener Wiederholungsplan, unabhängig von Karten und Wörter-Schreiben.</p>
   </section>
 
   <section id="v-verbs" hidden>
@@ -580,7 +609,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
   <button class="btn" id="rAll">Ganzes Buch vorlesen</button><button class="btn ghost" id="rStop">Stopp</button>
   ${hasTr?`<button class="btn ghost" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}</div>
-  ${modeSeg}<div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button></div>`;
+  ${modeSeg}<div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button> <button class="btn ghost" id="rWrite">Sätze dieses Buchs schreiben</button></div>`;
   $('rAll').onclick=()=>speak(b.p.flatMap(partsFor));
   $('rStop').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}};
  }else{
@@ -590,7 +619,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
   <button class="btn ghost" id="rPrev" ${rp?'':'disabled'}>Zurück</button><button class="btn ghost" id="rSay">Vorlesen</button>
   ${pg[1]?`<button class="btn ghost" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}
   <button class="btn" id="rNext">${rp<b.p.length-1?'Weiter':'Fertig'}</button></div></div>
-  ${pg[1]?modeSeg:''}<div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button></div>`;
+  ${pg[1]?modeSeg:''}<div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button> <button class="btn ghost" id="rWrite">Sätze dieses Buchs schreiben</button></div>`;
   $('rPrev').onclick=()=>{rp--;drawBooks()};
   $('rNext').onclick=()=>{if(rp<b.p.length-1)rp++;else rb=null;drawBooks()};
   $('rSay').onclick=()=>speak(partsFor(pg));
@@ -599,7 +628,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
  $('bRead').querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{rfull=x.dataset.view==='full';try{localStorage.setItem(FKEY,rfull?'full':'page')}catch(e){}drawBooks();window.scrollTo(0,0)});
  $('bRead').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{rmode=x.dataset.rm;try{localStorage.setItem(RKEY,rmode)}catch(e){}drawBooks();if(!rfull)$('rSay').click()});
  if($('rTr'))$('rTr').onclick=()=>{rtr=!rtr;drawBooks()};
- $('rLearn').onclick=()=>learnBook(rb);
+ $('rLearn').onclick=()=>learnBook(rb);$('rWrite').onclick=()=>{sNew=0;fillSBook();$('sBook').value=all()[rb].t;show('sent')};
  $('bRead').querySelectorAll('.w').forEach(x=>x.onclick=()=>{$('bRead').querySelectorAll('.w').forEach(y=>y.classList.remove('sel'));x.classList.add('sel');wordInfo(x.dataset.f,b)})}
 function wordInfo(f,b){const wi=$('wi');if(!f)return;say(f);
  if(NAMES[f]){wi.innerHTML=`<b>${esc(f)}</b> – ${esc(NAMES[f])}`;return}
@@ -728,6 +757,66 @@ $('tIn').addEventListener('keydown',e=>{if(tDone&&/^[1-4]$/.test(e.key)){e.preve
 keys($('tKeys'),()=>$('tIn'));
 $('tMast').onclick=()=>{if(!tw)return;TS[tw.id]={...(TS[tw.id]||{}),m:1,t:Date.now()};saveTS();toast('„'+tw.es+'“ kommt beim Schreiben nicht mehr dran.');nextType()};
 
+/* ---------- Sätze schreiben ---------- */
+const SKEY='spanisch-sent-v1',SMKEY='spanisch-sentmode-v1';let SS={};try{SS=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){SS={}}
+const saveSS=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}queueSync()};
+try{const m=localStorage.getItem(SMKEY);if(m)$('sMode').value=m}catch(e){}
+let sc=null,sDone=false,sOk=0,sNew=0;
+const sMast=id=>{const t=SS[id];return !!(t&&(t.m||(t.i||0)>=MASTER_DAYS))};
+const sSched=id=>!!(SS[id]&&SS[id].d!=null);
+const sBase=id=>({i:0,e:2.5,n:0,...(SS[id]||{})});
+function fillSBook(){const v=$('sBook').value;const opts=['Alle Bücher',...all().map(b=>b.t)];
+ $('sBook').innerHTML=opts.map(t=>`<option>${esc(t)}</option>`).join('');$('sBook').value=opts.includes(v)?v:'Alle Bücher'}
+function sentPool(){const bt=$('sBook').value,dict=$('sMode').value==='dict',out=[];
+ for(const b of all()){if(bt!=='Alle Bücher'&&b.t!==bt)continue;b.p.forEach((x,i)=>{if(dict||x[1])out.push({id:'s:'+b.t+'|'+i,es:x[0],de:x[1]||'',book:b.t,pg:i+1})})}
+ return out}
+const stok=t=>t.split(/\s+/).map(w=>w.toLowerCase().replace(/[¿¡?!.,;:«»"“”„()…—–]/g,'')).filter(Boolean);
+const sbase=w=>w.normalize('NFD').replace(/[̀-ͯ]/g,'');
+function sCompare(sol,inp){const a=stok(sol),b=stok(inp),A=a.map(sbase),B=b.map(sbase),n=a.length,m=b.length;
+ const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const st=new Array(n).fill('no'),extra=[];let i=0,j=0;
+ while(i<n&&j<m){if(A[i]===B[j]){st[i]=a[i]===b[j]?'ok':'ac';i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else{extra.push(b[j]);j++}}
+ while(j<m)extra.push(b[j++]);
+ const good=st.filter(x=>x!=='no').length,acc=st.filter(x=>x==='ac').length;
+ const words=sol.split(/\s+/);let k=0;
+ const html=words.map(w=>{if(!stok(w).length)return esc(w);const c=st[k++]||'no';return`<span class="${c}">${esc(w)}</span>`}).join(' ')+(extra.length?` <span class="ex">${extra.map(esc).join(' ')}</span>`:'');
+ return{good,total:n,acc,extra:extra.length,html,perfect:good===n&&!extra.length}}
+function nextSent(){const now=Date.now(),dict=$('sMode').value==='dict',p=sentPool().filter(x=>!sMast(x.id));
+ const due=p.filter(x=>sSched(x.id)&&SS[x.id].d<=now).sort((a,b)=>SS[a.id].d-SS[b.id].d),fresh=p.filter(x=>!sSched(x.id));
+ $('sRate').hidden=true;$('sMast').hidden=true;$('sIn').value='';$('sFb').textContent='';$('sFb').className='fb';sDone=false;hintOn=false;
+ sc=due.length?due[0]:(fresh.length&&sNew<NEW_PER_ROUND?fresh[0]:null);
+ const vis=!!sc;['sIn','sGo','sSkip','sSay'].forEach(id=>$(id).hidden=!vis);$('sKeys').hidden=!vis;
+ if(!sc){$('sHint').innerHTML='';const all0=sentPool();
+  const next=p.filter(x=>sSched(x.id)).map(x=>SS[x.id].d).sort((a,b)=>a-b)[0];
+  $('sQ').textContent=!all0.length?'Keine Sätze':p.length?'¡Muy bien!':'¡Lo sabes todo!';
+  $('sMeta').textContent=!all0.length?'Dieses Buch hat keine Übersetzungen – wähle „Diktat“.':p.length?`Gerade kein Satz fällig${next?` – nächster in ${fmt(next-now)}`:''}`:'Alle Sätze beherrscht';
+  if(fresh.length){$('sFb').innerHTML='<button class="btn" type="button" id="sMore">10 weitere neue Sätze</button>';$('sMore').onclick=()=>{sNew=0;nextSent()}}
+  return}
+ $('sMeta').textContent=`${sc.book} · Seite ${sc.pg} · ${sSched(sc.id)?'Wiederholung':'neu'} · ${dict?'Diktat: hör zu und schreib':'auf Spanisch schreiben'}`;
+ $('sQ').textContent=dict?'Hör genau hin …':sc.de;$('sGo').textContent='Prüfen';$('sSay').textContent=dict?'Nochmal anhören':'Anhören';$('sSay').hidden=!dict;
+ drawSHint();if(dict)say(sc.es);$('sIn').focus()}
+function drawSHint(){const h=$('sHint');if(!sc){h.innerHTML='';return}h.innerHTML=hintHTML(sc.es);bindHint(h,drawSHint)}
+function showSRate(){const b=sBase(sc.id),now=Date.now();
+ $('sRate').innerHTML=['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button type="button" class="btn r${r}" data-sr="${r}">${l}<small>${fmt(plan(b,r).d-now)}</small></button>`).join('');
+ $('sRate').querySelectorAll('[data-sr]').forEach(x=>x.onclick=()=>rateSent(+x.dataset.sr));
+ $('sRate').hidden=false;$('sMast').hidden=false;$('sSay').hidden=false;$('sSay').textContent='Anhören';$('sGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][sOk]+')'}
+function rateSent(r){if(!sc||!sDone)return;if(!sSched(sc.id))sNew++;const n=plan(sBase(sc.id),r);n.t=Date.now();SS[sc.id]=n;saveSS();nextSent()}
+function checkSent(e){e&&e.preventDefault();if(!sc)return;if(sDone){rateSent(sOk);return}
+ const v=$('sIn').value;if(!v.trim())return;const c=sCompare(sc.es,v),fb=$('sFb');sDone=true;
+ sOk=c.perfect?2:c.good/c.total>=.6?1:0;
+ fb.className='fb '+(c.perfect?'ok':'bad');
+ fb.innerHTML=`<div>${c.perfect?(c.acc?`Alles richtig – ${c.acc}× Akzent beachten.`:'¡Perfecto!'):`${c.good} von ${c.total} Wörtern richtig${c.extra?`, ${c.extra} überflüssig`:''}.`}</div><div class="sdiff">${c.html}</div>${sc.de&&$('sMode').value==='dict'?`<div class="meta">${esc(sc.de)}</div>`:''}`;
+ showSRate();say(sc.es)}
+$('sForm').onsubmit=checkSent;
+$('sIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();checkSent()}else if(sDone&&/^[1-4]$/.test(e.key)){e.preventDefault();rateSent(+e.key-1)}});
+$('sSkip').onclick=()=>{if(!sc||sDone)return;sDone=true;sOk=0;$('sFb').className='fb';$('sFb').innerHTML=`<div>Lösung:</div><div class="sdiff">${esc(sc.es)}</div>${sc.de&&$('sMode').value==='dict'?`<div class="meta">${esc(sc.de)}</div>`:''}`;showSRate();say(sc.es)};
+$('sSay').onclick=()=>{if(sc)say(sc.es)};
+$('sMast').onclick=()=>{if(!sc)return;SS[sc.id]={...sBase(sc.id),m:1,t:Date.now()};saveSS();toast('Satz wird nicht mehr abgefragt.');nextSent()};
+$('sBook').onchange=()=>{sNew=0;nextSent()};
+$('sMode').onchange=()=>{try{localStorage.setItem(SMKEY,$('sMode').value)}catch(e){}sNew=0;nextSent()};
+keys($('sKeys'),()=>$('sIn'));
+
 /* ---------- Konjugieren ---------- */
 let vv=null,lastIn=null;
 function nextVerb(pick){let n=pick&&VERBS.find(v=>v.es===pick.es);if(!n)do{n=VERBS[Math.floor(Math.random()*VERBS.length)]}while(VERBS.length>1&&n===vv);vv=n;
@@ -762,17 +851,17 @@ function drawList(){const q=norm($('q').value),now=Date.now();
  $('tb').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=S[b.dataset.back];if(!s)return;delete s.m;s.i=Math.min(s.i||0,7);s.d=Date.now();save();stats();drawList()});
  $('tb').querySelectorAll('[data-tback]').forEach(b=>b.onclick=()=>{TS[b.dataset.tback]={c:0,m:0,t:Date.now()};saveTS();drawList()})}
 $('q').oninput=drawList;
-$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
-$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
+$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS,ss:SS});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
+$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}if(d.ss&&typeof d.ss==='object'){SS=d.ss;saveSS()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
 let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textContent='Wirklich? Nochmal klicken';setTimeout(()=>{rstArm=false;$('rst').textContent='Alles zurücksetzen'},4000);return}
- S={};TS={};SY.resetAt=Date.now();saveSY();save();saveTS();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
+ S={};TS={};SS={};SY.resetAt=Date.now();saveSY();save();saveTS();saveSS();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
 
 /* ---------- Navigation ---------- */
 let view='cards';
 function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
- ['books','cards','type','verbs','list'].forEach(x=>$('v-'+x).hidden=x!==v);
- $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books';
- if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='verbs'&&!vv)nextVerb();if(v==='list')drawList()}
+ ['books','cards','type','sent','verbs','list'].forEach(x=>$('v-'+x).hidden=x!==v);
+ $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent';
+ if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='list')drawList()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{menu(false);show(t.dataset.v)});
 function menu(o){$('mPan').hidden=!o;$('mBtn').setAttribute('aria-expanded',o)}
 $('mBtn').onclick=e=>{e.stopPropagation();menu($('mPan').hidden)};
@@ -806,8 +895,12 @@ function merge(R){let up=false;const rs=R.s||{},rb=Array.isArray(R.books)?R.book
  for(const k of new Set([...Object.keys(TS),...Object.keys(rt)])){const l=TS[k],r=rt[k];const w=l&&r?((l.t||0)>=(r.t||0)?l:r):(l||r);
   if((w.t||0)<resetAt)continue;tout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
  for(const k in rt)if(!tout[k])up=true;
- const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS);
- TS=tout;try{localStorage.setItem(TKEY,JSON.stringify(TS))}catch(e){}
+ const rss=(R.ss&&typeof R.ss==='object')?R.ss:{},sout={};
+ for(const k of new Set([...Object.keys(SS),...Object.keys(rss)])){const l=SS[k],r=rss[k];const w=l&&r?((l.t||0)>=(r.t||0)?l:r):(l||r);
+  if((w.t||0)<resetAt)continue;sout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
+ for(const k in rss)if(!sout[k])up=true;
+ const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS)||JSON.stringify(sout)!==JSON.stringify(SS);
+ TS=tout;SS=sout;try{localStorage.setItem(TKEY,JSON.stringify(TS));localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}
  S=out;MY=books;for(const k in SNAP)delete SNAP[k];for(const k in S)SNAP[k]=ser(S[k]);for(const k in BSNAP)delete BSNAP[k];for(const b of MY)BSNAP[b.t]=bser(b);
  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}
  return{up,changed}}
@@ -818,7 +911,7 @@ async function syncNow(){if(!SY.tok)return;if(syBusy){syAgain=true;return}syBusy
    if(f){let c=f.content;if(f.truncated)c=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{R=JSON.parse(c||'{}')}catch(e){R={}}}}
   const{up,changed}=merge(R);
   if(changed){rebuild();stats();if(view==='list')drawList();else if(view==='books')drawBooks();else if(view==='cards'&&!shown)nextCard()}
-  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,resetAt:SY.resetAt,bdel:SY.bdel})}}});
+  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,ss:SS,resetAt:SY.resetAt,bdel:SY.bdel})}}});
   if(!SY.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Spanisch üben – Lernfortschritt',public:false,files:JSON.parse(body).files})});SY.gist=g.id}
   else if(up)await gh('/gists/'+SY.gist,{method:'PATCH',body});
   SY.last=Date.now();SY.err=''}
