@@ -90,6 +90,13 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .mpan select{width:100%}
 .mpan .meta{font-size:12px;line-height:1.4}
 #cat{flex:1;max-width:340px}
+.sync{border-top:1.5px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.sync b{font:600 15px Outfit,sans-serif}
+.sync input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%}
+.sync .row{display:flex;gap:6px;flex-wrap:wrap}
+.sync a{color:inherit}
+.mbtn.on::after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--saf)}
+.mbtn{position:relative}
 #v-cards .card{min-height:0;padding:clamp(16px,4vw,28px) clamp(14px,4vw,28px)}
 #v-cards .big{font-size:clamp(26px,6vw,40px);margin:6px 0}
 #v-cards .ans{font-size:clamp(22px,4.5vw,30px);margin-top:4px}
@@ -131,6 +138,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <select id="dir" aria-label="Richtung"><option value="de">Deutsch → Spanisch</option><option value="es">Spanisch → Deutsch</option></select>
         <select id="voice" aria-label="Stimme"><option value="on">Stimme: an</option><option value="off">Stimme: aus</option></select>
         <p class="meta" id="mHint" style="margin:0">Tasten: Leertaste = umdrehen · 1–4 = bewerten · S = vorlesen · 5 = „kann ich sicher“. Wörter, die du sicher kannst oder die über 3 Wochen sitzen, werden nicht mehr abgefragt.</p>
+        <div class="sync" id="sync"></div>
       </div></div>
     <div class="stats"><div><b id="sDue">0</b>fällig</div><div><b id="sNew">0</b>neu</div><div><b id="sKnown">0</b>gelernt</div><div><b id="sMast">0</b>beherrscht</div></div>
   </div>
@@ -410,7 +418,9 @@ const conj=inf=>IRR[inf]?IRR[inf].split(' '):END[inf.slice(-2)].map(e=>inf.slice
 
 const KEY='spanisch-srs-v1',DAY=864e5;
 let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const SNAP={},ser=e=>{const{t,...r}=e||{};return JSON.stringify(r)};for(const k in S)SNAP[k]=ser(S[k]);
+const save=()=>{const now=Date.now();for(const k in S){const j=ser(S[k]);if(SNAP[k]!==j){S[k].t=now;SNAP[k]=j}}
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}queueSync()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿¡?!.,]/g,'').replace(/\s+/g,' ').trim();
@@ -462,7 +472,9 @@ const NAMES={lolo:'Name',ana:'Name',teo:'Name',muu:'Muh – Tierlaut'};
 const BASEMAP={};for(const w of W)if(!/\s/.test(w.es))BASEMAP[w.es.replace(/[¿?¡!]/g,'')]=w.de;
 const BKEY='spanisch-books-v1';
 let MY=[];try{MY=JSON.parse(localStorage.getItem(BKEY)||'[]');if(!Array.isArray(MY))MY=[]}catch(e){MY=[]}
-const saveMY=()=>{try{localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}};
+const BSNAP={},bser=b=>{const{at,...r}=b||{};return JSON.stringify(r)};for(const b of MY)BSNAP[b.t]=bser(b);
+const saveMY=()=>{const now=Date.now();for(const b of MY){const j=bser(b);if(BSNAP[b.t]!==j){b.at=now;BSNAP[b.t]=j}}
+ try{localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}queueSync()};
 const all=()=>BOOKS.concat(MY.map(b=>({...b,own:true,col:'#5b4b8a'})));
 const nf=c=>c.toLowerCase().replace(/[¿¡?!.,;:«»"“”„()…—–]/g,'').trim();
 const gloss=(f,b)=>(b&&b.dict&&b.dict[f])||BG[f]||BASEMAP[f]||'';
@@ -492,7 +504,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
   $('bGrid').querySelectorAll('[data-read]').forEach(x=>x.onclick=()=>{rb=+x.dataset.read;rp=0;rtr=false;drawBooks()});
   $('bGrid').querySelectorAll('[data-learn]').forEach(x=>x.onclick=()=>learnBook(+x.dataset.learn));
   $('bGrid').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const i=+x.dataset.del;if(delArm!==i){delArm=i;drawBooks();return}
-   delArm=-1;MY.splice(i-BOOKS.length,1);saveMY();rebuild();stats();drawBooks()});return}
+   delArm=-1;SY.bdel[MY[i-BOOKS.length].t]=Date.now();saveSY();MY.splice(i-BOOKS.length,1);saveMY();rebuild();stats();drawBooks()});return}
  const b=all()[rb],pg=b.p[rp],hasTr=b.p.some(x=>x[1]);
  const wordsHTML=t=>t.split(/\s+/).map(c=>{const f=nf(c);return`<button class="w${BK.has(f)&&!known(f)?' u':''}" data-f="${esc(f)}">${esc(c)}</button>`}).join(' ');
  const partsFor=x=>{const m=x[1]?rmode:'es';return m==='both'?[[x[1],'de'],[x[0],'es']]:m==='esde'?[[x[0],'es'],[x[1],'de']]:m==='de'?[[x[1],'de']]:[[x[0],'es']]};
@@ -659,7 +671,7 @@ $('q').oninput=drawList;
 $('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
 $('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
 let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textContent='Wirklich? Nochmal klicken';setTimeout(()=>{rstArm=false;$('rst').textContent='Alles zurücksetzen'},4000);return}
- S={};save();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
+ S={};SY.resetAt=Date.now();saveSY();save();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
 
 /* ---------- Navigation ---------- */
 let view='cards';
@@ -670,12 +682,60 @@ function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttrib
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{menu(false);show(t.dataset.v)});
 function menu(o){$('mPan').hidden=!o;$('mBtn').setAttribute('aria-expanded',o)}
 $('mBtn').onclick=e=>{e.stopPropagation();menu($('mPan').hidden)};
-document.addEventListener('click',e=>{if(!$('mPan').hidden&&!e.target.closest('.menu'))menu(false)});
+document.addEventListener('click',e=>{if(!$('mPan').hidden&&e.target.isConnected&&!e.target.closest('.menu'))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 $('cat').onchange=()=>{newSeen=0;show(view)};$('dir').onchange=()=>show(view);
 document.addEventListener('keydown',e=>{if(view!=='cards'||e.target.matches('input,textarea,select'))return;
  if(e.key===' '){e.preventDefault();flip()}else if(/^[1-4]$/.test(e.key))rate(+e.key-1);else if(e.key==='5')master();else if(e.key.toLowerCase()==='s'&&cur)say(cur.es)});
-rebuild();stats();show('books');
+
+/* ---------- Sync über privaten GitHub-Gist ---------- */
+const SYKEY='spanisch-sync-v1',GFILE='spanisch-ueben.json',API='https://api.github.com';
+let SY={tok:'',gist:'',resetAt:0,bdel:{},last:0,err:''};try{Object.assign(SY,JSON.parse(localStorage.getItem(SYKEY)||'{}'))}catch(e){}
+function saveSY(){try{localStorage.setItem(SYKEY,JSON.stringify(SY))}catch(e){}}
+let syT=null,syBusy=false,syAgain=false,syPend=false;
+function queueSync(){if(!SY.tok)return;syPend=true;clearTimeout(syT);syT=setTimeout(syncNow,2500)}
+const gh=(path,opt={})=>fetch(API+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+SY.tok,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}}).then(async r=>{
+ if(r.status===401)throw Object.assign(new Error('Token ungültig oder abgelaufen – bitte neu eingeben'),{code:401});if(r.status===403)throw new Error('Kein Zugriff – der Token braucht das Recht „gist“');if(r.status===404&&path.startsWith('/gists/'))throw Object.assign(new Error('Gist nicht gefunden, wird neu angelegt'),{code:404});
+ if(!r.ok)throw new Error('GitHub antwortet mit '+r.status);return r.json()});
+const newer=(a,b)=>(a.t||0)!==(b.t||0)?(a.t||0)>(b.t||0):(a.n||0)>=(b.n||0);
+function merge(R){let up=false;const rs=R.s||{},rb=Array.isArray(R.books)?R.books:[];
+ const resetAt=Math.max(SY.resetAt||0,R.resetAt||0);if(resetAt!==(R.resetAt||0))up=true;SY.resetAt=resetAt;
+ const bdel={...(R.bdel||{})};for(const k in SY.bdel)if((SY.bdel[k]||0)>(bdel[k]||0)){bdel[k]=SY.bdel[k];up=true}SY.bdel=bdel;
+ const out={};for(const k of new Set([...Object.keys(S),...Object.keys(rs)])){const l=S[k],r=rs[k];let w;
+  if(l&&r)w=newer(l,r)?l:r;else w=l||r;if((w.t||0)<resetAt)continue;out[k]=w;
+  if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
+ for(const k in rs)if(!out[k])up=true;
+ const bm=new Map();for(const b of rb)bm.set(b.t,b);
+ for(const b of MY){const o=bm.get(b.t);if(!o||(b.at||0)>(o.at||0)){bm.set(b.t,b);if(!o||JSON.stringify(o)!==JSON.stringify(b))up=true}}
+ const books=[...bm.values()].filter(b=>(bdel[b.t]||0)<(b.at||1));if(books.length!==bm.size)up=true;
+ const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY);
+ S=out;MY=books;for(const k in SNAP)delete SNAP[k];for(const k in S)SNAP[k]=ser(S[k]);for(const k in BSNAP)delete BSNAP[k];for(const b of MY)BSNAP[b.t]=bser(b);
+ try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}
+ return{up,changed}}
+async function syncNow(){if(!SY.tok)return;if(syBusy){syAgain=true;return}syBusy=true;syPend=false;clearTimeout(syT);drawSync('Gleiche ab …');
+ try{let R={};
+  if(!SY.gist){const l=await gh('/gists?per_page=100');const g=l.find(x=>x.files&&x.files[GFILE]);if(g)SY.gist=g.id}
+  if(SY.gist){const g=await gh('/gists/'+SY.gist);const f=g.files&&g.files[GFILE];
+   if(f){let c=f.content;if(f.truncated)c=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{R=JSON.parse(c||'{}')}catch(e){R={}}}}
+  const{up,changed}=merge(R);
+  if(changed){rebuild();stats();if(view==='list')drawList();else if(view==='books')drawBooks();else if(view==='cards'&&!shown)nextCard()}
+  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,resetAt:SY.resetAt,bdel:SY.bdel})}}});
+  if(!SY.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Spanisch üben – Lernfortschritt',public:false,files:JSON.parse(body).files})});SY.gist=g.id}
+  else if(up)await gh('/gists/'+SY.gist,{method:'PATCH',body});
+  SY.last=Date.now();SY.err=''}
+ catch(e){SY.err=e.message||'Keine Verbindung';if(e.code===404){SY.gist='';syAgain=true}if(e.code===401){SY.tok='';SY.gist=''}}
+ saveSY();syBusy=false;drawSync();if(syAgain){syAgain=false;syncNow()}}
+function drawSync(msg){const el=$('sync');$('mBtn').classList.toggle('on',!!SY.tok&&!SY.err);
+ if(!SY.tok){el.innerHTML=`<b>Sync über GitHub</b><span class="meta">Fortschritt und eigene Bücher zwischen Handy und Desktop abgleichen. <a href="https://github.com/settings/tokens/new?scopes=gist&description=Spanisch%20%C3%BCben" target="_blank" rel="noopener">Token anlegen</a> (nur Recht „gist“), dann hier einfügen:</span>
+  <input type="password" id="syTok" placeholder="ghp_…" autocomplete="off" aria-label="GitHub-Token"><div class="row"><button class="btn small" id="syGo">Verbinden</button></div>${SY.err?`<span class="meta" style="color:var(--bad)">${esc(SY.err)}</span>`:''}`;
+  $('syGo').onclick=()=>{const t=$('syTok').value.trim();if(!t)return;SY.tok=t;SY.gist='';SY.err='';saveSY();syncNow()};return}
+ const when=SY.last?new Date(SY.last).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'noch nie';
+ el.innerHTML=`<b>Sync über GitHub</b><span class="meta" ${SY.err&&!msg?'style="color:var(--bad)"':''}>${esc(msg||(SY.err?'Fehler: '+SY.err:'Abgeglichen: '+when))}</span>
+  <div class="row"><button class="btn small" id="syNow">Jetzt abgleichen</button><button class="btn small ghost" id="syOff">Trennen</button></div>`;
+ $('syNow').onclick=syncNow;$('syOff').onclick=()=>{SY.tok='';SY.gist='';SY.err='';saveSY();drawSync()}}
+document.addEventListener('visibilitychange',()=>{if(!SY.tok)return;if(document.visibilityState==='visible')syncNow();else if(syPend)syncNow()});
+window.addEventListener('online',()=>{if(SY.tok)syncNow()});
+rebuild();stats();show('books');drawSync();if(SY.tok)syncNow();
 }
 </script>
 </body>
