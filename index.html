@@ -203,8 +203,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         </div>
       </form>
       <div class="fb" id="tFb" aria-live="polite"></div>
+      <div class="rate" id="tRate" hidden></div>
     </div>
-    <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben. Ein Wort gilt beim Schreiben als beherrscht, wenn du es als sicher markierst oder es 3 Wochen lang immer richtig getippt hast – unabhängig von den Karteikarten.</p>
+    <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben. Nach dem Prüfen bewertest du wie bei den Karteikarten (Nochmal / Schwer / Gut / Leicht, Tasten 1–4, Enter = Vorschlag). Beim Schreiben gilt ein eigener Wiederholungsplan, unabhängig von den Karteikarten; ab 3 Wochen Abstand oder mit „Kann ich sicher“ ist ein Wort beherrscht.</p>
   </section>
 
   <section id="v-verbs" hidden>
@@ -682,32 +683,48 @@ function master(){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]={...(
 const CH=['á','é','í','ó','ú','ñ','ü','¿','¡'];
 function keys(el,target){el.innerHTML=CH.map(c=>`<button type="button" aria-label="${c} einfügen">${c}</button>`).join('');
  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=target();if(!t)return;const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+b.textContent+t.value.slice(t.selectionEnd??p);t.focus();t.setSelectionRange(p+1,p+1)})}
-let tw=null,tDone=false,streak=0;
-/* Eigener Lernstand fürs Schreiben: c = seit wann ununterbrochen richtig, m = „kann ich sicher“ */
+let tw=null,tDone=false,streak=0,tOk=false,tNew=0;
+/* Eigener Lernstand fürs Schreiben – gleiche Wiederholungslogik wie die Karteikarten (i, e, n, d), m = „kann ich sicher“; c = alter Stand (immer richtig seit) */
 const TKEY='spanisch-type-v1';let TS={};try{TS=JSON.parse(localStorage.getItem(TKEY)||'{}')||{}}catch(e){TS={}}
 const saveTS=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TS))}catch(e){}queueSync()};
-const typeMastered=id=>{const t=TS[id];return !!(t&&(t.m||(t.c&&Date.now()-t.c>=MASTER_DAYS*DAY)))};
-function typeResult(ok){const t={...(TS[tw.id]||{})},was=JSON.stringify(t);if(ok){if(!t.c)t.c=Date.now()}else t.c=0;if(JSON.stringify(t)!==was||!TS[tw.id]){t.t=Date.now();TS[tw.id]=t;saveTS()}}
-function nextType(){const p=pool().filter(w=>!typeMastered(w.id)),known=p.filter(w=>S[w.id]),src=known.length>=5?known:p;
- if(!src.length){tw=null;$('tHint').innerHTML='';$('tQ').textContent='¡Lo sabes todo!';$('tMeta').textContent='Alle Wörter dieses Themas beim Schreiben beherrscht';$('tFb').textContent='';$('tIn').value='';$('tMast').hidden=true;return}
- let n;do{n=src[Math.floor(Math.random()*src.length)]}while(src.length>1&&n===tw);tw=n;tDone=false;hintOn=false;
+const typeMastered=id=>{const t=TS[id];return !!(t&&(t.m||(t.i||0)>=MASTER_DAYS||(t.c&&Date.now()-t.c>=MASTER_DAYS*DAY)))};
+const tSched=id=>!!(TS[id]&&TS[id].d!=null);
+const tBase=id=>({i:0,e:2.5,n:0,...(TS[id]||{})});
+function nextType(){const now=Date.now(),p=pool().filter(w=>!typeMastered(w.id));
+ const due=p.filter(w=>tSched(w.id)&&TS[w.id].d<=now).sort((a,b)=>TS[a.id].d-TS[b.id].d);
+ const fresh=p.filter(w=>!tSched(w.id)),fk=fresh.filter(w=>S[w.id]),fsrc=fk.length?fk:fresh;
+ $('tRate').hidden=true;$('tMast').hidden=true;$('tIn').value='';$('tFb').className='fb';$('tFb').textContent='';
+ if(due.length)tw=due[0];else if(fsrc.length&&tNew<NEW_PER_ROUND)tw=fsrc[Math.floor(Math.random()*fsrc.length)];
+ else{tw=null;tDone=false;$('tHint').innerHTML='';$('tKeys').hidden=true;$('tGo').hidden=true;$('tSkip').hidden=true;$('tIn').hidden=true;
+  const next=p.filter(w=>tSched(w.id)).map(w=>TS[w.id].d).sort((a,b)=>a-b)[0];
+  $('tQ').textContent=p.length?'¡Muy bien!':'¡Lo sabes todo!';
+  $('tMeta').textContent=p.length?`Beim Schreiben ist gerade nichts fällig${next?` – nächstes Wort in ${fmt(next-now)}`:''}`:'Alle Wörter dieses Themas beim Schreiben beherrscht';
+  if(fresh.length)$('tFb').innerHTML=`<button class="btn" type="button" id="tMore">10 weitere neue Wörter</button>`;
+  if($('tMore'))$('tMore').onclick=()=>{tNew=0;nextType()};return}
+ $('tGo').hidden=false;$('tSkip').hidden=false;$('tIn').hidden=false;tDone=false;hintOn=false;
  const de=$('dir').value==='de';$('tQ').textContent=de?tw.de:tw.es;drawTHint();
- $('tMeta').textContent=`${tw.c} · ${de?'auf Spanisch':'auf Deutsch'} · Serie: ${streak}`;
- $('tIn').value='';$('tFb').textContent='';$('tFb').className='fb';$('tGo').textContent='Prüfen';$('tKeys').hidden=!de;$('tMast').hidden=true;
+ $('tMeta').textContent=`${tw.c} · ${tSched(tw.id)?'Wiederholung':'neu'} · ${de?'auf Spanisch':'auf Deutsch'} · Serie: ${streak}`;
+ $('tGo').textContent='Prüfen';$('tKeys').hidden=!de;
  if(!de)say(tw.es);$('tIn').focus()}
 function drawTHint(){const h=$('tHint');if(!tw){h.innerHTML='';return}h.innerHTML=hintHTML($('dir').value==='de'?tw.es:tw.de);bindHint(h,drawTHint)}
-function checkType(e){e.preventDefault();if(!tw)return;if(tDone){nextType();return}
+function showTRate(){const b=tBase(tw.id),now=Date.now();
+ $('tRate').innerHTML=['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button type="button" class="btn r${r}" data-tr="${r}">${l}<small>${fmt(plan(b,r).d-now)}</small></button>`).join('');
+ $('tRate').querySelectorAll('[data-tr]').forEach(x=>x.onclick=()=>rateType(+x.dataset.tr));
+ $('tRate').hidden=false;$('tMast').hidden=false;$('tGo').textContent=tOk?'Weiter (Gut)':'Weiter (Nochmal)'}
+function rateType(r){if(!tw||!tDone)return;if(!tSched(tw.id))tNew++;const n=plan(tBase(tw.id),r);delete n.c;n.t=Date.now();TS[tw.id]=n;saveTS();nextType()}
+function checkType(e){e.preventDefault();if(!tw)return;if(tDone){rateType(tOk?2:0);return}
  const de=$('dir').value==='de',v=$('tIn').value;if(!v.trim())return;
  const sol=de?tw.es:tw.de,opts=sol.split(/\s*\/\s*|\s*\(.*?\)\s*/).filter(Boolean).concat(sol);
  const fb=$('tFb');let ok=false,warn='';
  for(const o of opts){if(clean(o)===clean(v)){ok=true;warn='';break}if(norm(o)===norm(v)){ok=true;warn='Akzent beachten: '}}
  if(!ok&&!de&&opts.some(o=>norm(o).includes(norm(v))&&norm(v).length>3))ok=true;
- tDone=true;$('tGo').textContent='Weiter';$('tMast').hidden=false;typeResult(ok);
+ tDone=true;tOk=ok;
  if(ok){streak++;fb.className='fb ok';fb.innerHTML=`${warn?esc(warn):'¡Correcto! '}<b>${esc(sol)}</b>`}
  else{streak=0;fb.className='fb bad';fb.innerHTML=`Richtig wäre: <b>${esc(sol)}</b>`}
- say(tw.es)}
+ showTRate();say(tw.es)}
 $('tForm').onsubmit=checkType;
-$('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;typeResult(false);$('tMast').hidden=false;$('tGo').textContent='Weiter';$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;say(tw.es)};
+$('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;tOk=false;$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;showTRate();say(tw.es)};
+$('tIn').addEventListener('keydown',e=>{if(tDone&&/^[1-4]$/.test(e.key)){e.preventDefault();rateType(+e.key-1)}});
 keys($('tKeys'),()=>$('tIn'));
 $('tMast').onclick=()=>{if(!tw)return;TS[tw.id]={...(TS[tw.id]||{}),m:1,t:Date.now()};saveTS();toast('„'+tw.es+'“ kommt beim Schreiben nicht mehr dran.');nextType()};
 
@@ -761,7 +778,7 @@ function menu(o){$('mPan').hidden=!o;$('mBtn').setAttribute('aria-expanded',o)}
 $('mBtn').onclick=e=>{e.stopPropagation();menu($('mPan').hidden)};
 document.addEventListener('click',e=>{if(!$('mPan').hidden&&e.target.isConnected&&!e.target.closest('.menu'))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
-$('cat').onchange=()=>{newSeen=0;show(view)};$('dir').onchange=()=>show(view);
+$('cat').onchange=()=>{newSeen=0;tNew=0;show(view)};$('dir').onchange=()=>show(view);
 document.addEventListener('keydown',e=>{if(view!=='cards'||e.target.matches('input,textarea,select'))return;
  if(e.key===' '){e.preventDefault();flip()}else if(/^[1-4]$/.test(e.key))rate(+e.key-1);else if(e.key==='5')master();else if(e.key.toLowerCase()==='s'&&cur)say(cur.es);else if(e.key.toLowerCase()==='k'&&$('cjT'))$('cjT').click()});
 
