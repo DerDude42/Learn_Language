@@ -99,6 +99,7 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .irr{color:#d9480f}
 :root[data-theme=dark] .irr{color:#ff8a4c}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .irr{color:#ff8a4c}}
+.cj tr.hi td{background:var(--blue2)}.cj tr.hi td:first-child{border-radius:6px 0 0 6px}.cj tr.hi td:last-child{border-radius:0 6px 6px 0}
 .cjrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .sync{border-top:1.5px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .sync b{font:600 15px Outfit,sans-serif}
@@ -429,10 +430,14 @@ dar:'doy das da damos dais dan'};
 const VERBS=W.filter(w=>w.c==='Verben');
 const regc=inf=>END[inf.slice(-2)].map(e=>inf.slice(0,-2)+e);
 const conj=inf=>IRR[inf]?IRR[inf].split(' '):regc(inf);
-const isVerb=w=>w&&w.c==='Verben'&&!!END[w.es.slice(-2)];
+const VFORM=new Map();
+function verbInf(w){if(!w)return'';if(!VFORM.size)for(const v of W.filter(x=>x.c==='Verben'&&END[x.es.slice(-2)])){VFORM.set(v.es,v.es);for(const f of conj(v.es))if(!VFORM.has(f))VFORM.set(f,v.es)}
+ if(w.c==='Verben')return END[w.es.slice(-2)]?w.es:'';
+ const n=(w.note||'').toLowerCase().trim();if(n&&VFORM.get(n)===n)return n;
+ return VFORM.get(w.es.toLowerCase().trim())||''}
 const irrTag=inf=>IRR[inf]?'<span class="irrtag">unregelmäßig</span>':'<span class="regtag">regelmäßig</span>';
-function conjTable(inf){const f=conj(inf),rg=regc(inf);
- return`<table class="cj">${P.map((p,i)=>`<tr><td>${p}</td><td class="${f[i]!==rg[i]?'irr':''}">${esc(f[i])}</td></tr>`).join('')}</table>${IRR[inf]?'<div class="meta" style="margin-top:4px"><span class="irr">Farbig</span> = weicht von der Regel ab</div>':''}`}
+function conjTable(inf,hi){const f=conj(inf),rg=regc(inf);hi=(hi||'').toLowerCase();
+ return`<table class="cj">${P.map((p,i)=>`<tr${f[i]===hi?' class="hi"':''}><td>${p}</td><td class="${f[i]!==rg[i]?'irr':''}">${esc(f[i])}</td></tr>`).join('')}</table>${IRR[inf]?'<div class="meta" style="margin-top:4px"><span class="irr">Farbig</span> = weicht von der Regel ab</div>':''}`}
 
 const KEY='spanisch-srs-v1',DAY=864e5;
 let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
@@ -617,21 +622,21 @@ let cjLast=null;function drawCard(){const fc=$('fc'),same=cjLast===cur&&shown&&c
   $('goCat').onclick=()=>{$('cat').value=$('nextCat').value;newSeen=0;nextCard()};
   if($('more'))$('more').onclick=()=>{newSeen=0;nextCard()};return}
  const de=$('dir').value==='de',q=de?cur.de:cur.es,a=de?cur.es:cur.de,s=S[cur.id];
- const vb=isVerb(cur);
- fc.innerHTML=`<div class="meta">${esc(cur.c)} · ${s?'Wiederholung':'neu'}${vb&&(shown||!de)?irrTag(cur.es):''}</div>
+ const vb=verbInf(cur);
+ fc.innerHTML=`<div class="meta">${esc(cur.c)} · ${s?'Wiederholung':'neu'}${vb&&(shown||!de)?irrTag(vb):''}</div>
   <div class="big">${esc(q)} ${de?'':'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>'}</div>
   ${shown?'':hintHTML(a)}
   ${shown?`<hr><div class="ans">${esc(a)} ${de?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div>
   ${cur.note?`<div class="meta" style="margin-top:6px;font-size:16px">${esc(cur.note)}</div>`:''}
   ${cur.ex?`<div class="meta" style="margin-top:8px">Im Buch: „${esc(cur.ex)}“</div>`:''}
-  ${vb?`<div class="cjrow"><button class="btn ghost small" id="cjT" aria-expanded="${cjOpen}">${cjOpen?'Konjugation ▴':'Konjugation ▾'}</button><button class="btn ghost small" id="cjGo">Konjugieren üben →</button></div>${cjOpen?conjTable(cur.es):''}`:''}
+  ${vb?`<div class="cjrow"><button class="btn ghost small" id="cjT" aria-expanded="${cjOpen}">${cjOpen?'Konjugation ▴':'Konjugation ▾'}</button><button class="btn ghost small" id="cjGo">${vb===cur.es?'Konjugieren üben':esc(vb)+' üben'} →</button></div>${cjOpen?conjTable(vb,cur.es):''}`:''}
   <div class="rate">${['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button class="btn r${r}" data-r="${r}">${l}<small>${fmt(plan(s,r).d-Date.now())}</small></button>`).join('')}</div>
   <button class="btn ghost small" id="mast" style="margin:12px auto 0">Kann ich sicher – nicht mehr zeigen (5)</button>`
   :`<div style="margin-top:12px"><button class="btn" id="show">Umdrehen</button></div>`}`;
  const sp=$('sp');if(sp)sp.onclick=()=>say(cur.es);bindHint(fc,drawCard);
  if(!shown){$('show').onclick=flip;if(!de)say(cur.es)}
  else{fc.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>rate(+b.dataset.r));$('mast').onclick=master;
-  if($('cjT')){$('cjT').onclick=()=>{cjOpen=!cjOpen;drawCard()};$('cjGo').onclick=()=>{nextVerb(cur);show('verbs');window.scrollTo(0,0)}}}}
+  if($('cjT')){$('cjT').onclick=()=>{cjOpen=!cjOpen;drawCard()};$('cjGo').onclick=()=>{nextVerb({es:verbInf(cur)});show('verbs');window.scrollTo(0,0)}}}}
 function flip(){if(!cur||shown)return;shown=true;drawCard();if($('dir').value==='de')say(cur.es)}
 function rate(r){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]=plan(S[cur.id],r);save();stats();nextCard()}
 function master(){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]={...(S[cur.id]||{i:0,e:2.5,n:0}),m:1,d:Date.now()};save();stats();toast('„'+cur.es+'“ wird nicht mehr abgefragt.');nextCard()}
