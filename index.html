@@ -174,7 +174,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div class="books" id="bGrid"></div>
       <details id="addBk">
         <summary>Eigenes Buch hinzufügen</summary>
-        <p class="meta">Tippe den Text eines Buchs ab, das du besitzt, oder füge ihn ein. Er bleibt nur in diesem Browser. Bekannte Wörter werden automatisch übersetzt, für den Rest trägst du die Bedeutung ein – auch später beim Lesen per Tippen aufs Wort.</p>
+        <p class="meta">Tippe den Text eines Buchs ab, das du besitzt, oder füge ihn ein. Er bleibt nur in diesem Browser. Bekannte Wörter werden automatisch übersetzt, für den Rest trägst du die Bedeutung ein – auch später beim Lesen per Tippen aufs Wort. Bei Verben die Grundform in Klammern dahinter, z. B. „schläft (dormir)“ – dann kommt das Verb auch in „Konjugieren“.</p>
         <input type="text" id="nbT" placeholder="Titel des Buchs" aria-label="Titel">
         <textarea id="nbX" placeholder="Spanischer Text, z. B. eine Zeile pro Seite …" aria-label="Spanischer Text" style="margin-top:8px;min-height:140px;font:16px/1.5 'Source Sans 3',sans-serif"></textarea>
         <button class="btn small" id="nbGo" style="margin-top:8px">Wörter prüfen</button>
@@ -426,14 +426,47 @@ const IRR={ser:'soy eres es somos sois son',estar:'estoy estás está estamos es
 hacer:'hago haces hace hacemos hacéis hacen',ir:'voy vas va vamos vais van',poder:'puedo puedes puede podemos podéis pueden',
 querer:'quiero quieres quiere queremos queréis quieren',decir:'digo dices dice decimos decís dicen',saber:'sé sabes sabe sabemos sabéis saben',
 conocer:'conozco conoces conoce conocemos conocéis conocen',ver:'veo ves ve vemos veis ven',venir:'vengo vienes viene venimos venís vienen',
-dar:'doy das da damos dais dan'};
+dar:'doy das da damos dais dan',
+poner:'pongo pones pone ponemos ponéis ponen',salir:'salgo sales sale salimos salís salen',traer:'traigo traes trae traemos traéis traen',
+caer:'caigo caes cae caemos caéis caen',oír:'oigo oyes oye oímos oís oyen',valer:'valgo vales vale valemos valéis valen',caber:'quepo cabes cabe cabemos cabéis caben',
+conducir:'conduzco conduces conduce conducimos conducís conducen',traducir:'traduzco traduces traduce traducimos traducís traducen',
+parecer:'parezco pareces parece parecemos parecéis parecen',ofrecer:'ofrezco ofreces ofrece ofrecemos ofrecéis ofrecen',nacer:'nazco naces nace nacemos nacéis nacen',
+crecer:'crezco creces crece crecemos crecéis crecen',dormir:'duermo duermes duerme dormimos dormís duermen',morir:'muero mueres muere morimos morís mueren',
+cerrar:'cierro cierras cierra cerramos cerráis cierran',pensar:'pienso piensas piensa pensamos pensáis piensan',empezar:'empiezo empiezas empieza empezamos empezáis empiezan',
+comenzar:'comienzo comienzas comienza comenzamos comenzáis comienzan',despertar:'despierto despiertas despierta despertamos despertáis despiertan',
+sentar:'siento sientas sienta sentamos sentáis sientan',entender:'entiendo entiendes entiende entendemos entendéis entienden',perder:'pierdo pierdes pierde perdemos perdéis pierden',
+preferir:'prefiero prefieres prefiere preferimos preferís prefieren',sentir:'siento sientes siente sentimos sentís sienten',jugar:'juego juegas juega jugamos jugáis juegan',
+volver:'vuelvo vuelves vuelve volvemos volvéis vuelven',mover:'muevo mueves mueve movemos movéis mueven',encontrar:'encuentro encuentras encuentra encontramos encontráis encuentran',
+contar:'cuento cuentas cuenta contamos contáis cuentan',costar:'cuesto cuestas cuesta costamos costáis cuestan',recordar:'recuerdo recuerdas recuerda recordamos recordáis recuerdan',
+mostrar:'muestro muestras muestra mostramos mostráis muestran',probar:'pruebo pruebas prueba probamos probáis prueban',soñar:'sueño sueñas sueña soñamos soñáis sueñan',
+volar:'vuelo vuelas vuela volamos voláis vuelan',almorzar:'almuerzo almuerzas almuerza almorzamos almorzáis almuerzan',pedir:'pido pides pide pedimos pedís piden',
+servir:'sirvo sirves sirve servimos servís sirven',repetir:'repito repites repite repetimos repetís repiten',seguir:'sigo sigues sigue seguimos seguís siguen',
+elegir:'elijo eliges elige elegimos elegís eligen',corregir:'corrijo corriges corrige corregimos corregís corrigen',vestir:'visto vistes viste vestimos vestís visten',
+medir:'mido mides mide medimos medís miden',reír:'río ríes ríe reímos reís ríen',sonreír:'sonrío sonríes sonríe sonreímos sonreís sonríen',
+oler:'huelo hueles huele olemos oléis huelen',coger:'cojo coges coge cogemos cogéis cogen',recoger:'recojo recoges recoge recogemos recogéis recogen',
+construir:'construyo construyes construye construimos construís construyen',destruir:'destruyo destruyes destruye destruimos destruís destruyen',
+incluir:'incluyo incluyes incluye incluimos incluís incluyen',huir:'huyo huyes huye huimos huís huyen',enviar:'envío envías envía enviamos enviáis envían',
+continuar:'continúo continúas continúa continuamos continuáis continúan',};
+const VDE={poner:'legen, setzen, stellen',salir:'hinausgehen',traer:'bringen',caer:'fallen',oír:'hören',conducir:'fahren (Auto)',parecer:'scheinen',
+dormir:'schlafen',morir:'sterben',cerrar:'schließen',pensar:'denken',empezar:'anfangen',despertar:'wecken',entender:'verstehen',perder:'verlieren',
+preferir:'vorziehen',sentir:'fühlen',jugar:'spielen',volver:'zurückkehren',encontrar:'finden',contar:'zählen, erzählen',recordar:'sich erinnern',
+pedir:'bitten, bestellen',seguir:'folgen',reír:'lachen',sonreír:'lächeln',oler:'riechen',lavar:'waschen',leer:'lesen',abrazar:'umarmen',brillar:'leuchten, glänzen',
+gustar:'gefallen',correr:'rennen',cantar:'singen',bailar:'tanzen',mirar:'schauen',escuchar:'zuhören',nadar:'schwimmen',saltar:'springen',
+caminar:'gehen, laufen',cocinar:'kochen',limpiar:'putzen',llamar:'rufen',buscar:'suchen',tomar:'nehmen',usar:'benutzen',esperar:'warten, hoffen',
+ayudar:'helfen',viajar:'reisen',estudiar:'lernen, studieren',entrar:'hineingehen',subir:'hinaufgehen',bajar:'hinuntergehen',romper:'zerbrechen',
+vender:'verkaufen',creer:'glauben',deber:'müssen, sollen',recibir:'bekommen',decidir:'entscheiden',compartir:'teilen',dibujar:'zeichnen',pintar:'malen'};
 const VERBS=W.filter(w=>w.c==='Verben');
-const regc=inf=>END[inf.slice(-2)].map(e=>inf.slice(0,-2)+e);
+const infOf=n=>{n=(n||'').split(';')[0].trim().toLowerCase();if(/^[a-záéíóúñ]+(ar|er|ir|ír)se$/.test(n))n=n.slice(0,-2);return /^[a-záéíóúñ]{2,}(ar|er|ir|ír)$/.test(n)?n:''};
+function addBookVerbs(){for(let i=VERBS.length-1;i>=0;i--)if(VERBS[i].bk)VERBS.splice(i,1);
+ for(const w of W){if(!w.bk)continue;const inf=infOf(w.note);if(!inf||VERBS.some(v=>v.es===inf))continue;
+  if(!IRR[inf]&&!END[inf.slice(-2)])continue;VERBS.push({es:inf,de:VDE[inf]||BASEMAP[inf]||`„${w.es}“ = ${w.de}`,c:'Verben',bk:1,src:w.ex})}
+ VFORM.clear();if(typeof drawVSel==='function')drawVSel()}
+const regc=inf=>(END[inf.slice(-2).replace('í','i')]||END.ir).map(e=>inf.slice(0,-2)+e);
 const conj=inf=>IRR[inf]?IRR[inf].split(' '):regc(inf);
 const VFORM=new Map();
-function verbInf(w){if(!w)return'';if(!VFORM.size)for(const v of W.filter(x=>x.c==='Verben'&&END[x.es.slice(-2)])){VFORM.set(v.es,v.es);for(const f of conj(v.es))if(!VFORM.has(f))VFORM.set(f,v.es)}
+function verbInf(w){if(!w)return'';if(!VFORM.size)for(const v of VERBS){VFORM.set(v.es,v.es);for(const f of conj(v.es))if(!VFORM.has(f))VFORM.set(f,v.es)}
  if(w.c==='Verben')return END[w.es.slice(-2)]?w.es:'';
- const n=(w.note||'').toLowerCase().trim();if(n&&VFORM.get(n)===n)return n;
+ const n=infOf(w.note);if(n&&VFORM.get(n)===n)return n;
  return VFORM.get(w.es.toLowerCase().trim())||''}
 const irrTag=inf=>IRR[inf]?'<span class="irrtag">unregelmäßig</span>':'<span class="regtag">regelmäßig</span>';
 function conjTable(inf,hi){const f=conj(inf),rg=regc(inf);hi=(hi||'').toLowerCase();
@@ -505,7 +538,7 @@ const BK=new Map();
 function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.clear();
  for(const b of all())for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(!f||BK.has(f)||NAMES[f])continue;
   const g=gloss(f,b);if(!g)continue;const m=g.match(/^(.*?)\s*\(([^)]*)\)\s*$/);const w={id:'b:'+f,es:f,de:m?m[1]:g,note:m?m[2]:'',c:'Buch',ex:pg[0],bk:1};BK.set(f,w);W.push(w)}
- buildCats()}
+ buildCats();addBookVerbs()}
 function bookWords(b){const out=[];for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(f&&BK.has(f)&&!out.includes(f))out.push(f)}return out}
 const known=f=>{const s=S['b:'+f];return !!(s&&s.i>=1)};
 function buildCats(){const v=$('cat').value;const opts=CATS.concat(all().map(b=>'Buch: '+b.t));
@@ -568,7 +601,7 @@ function wordInfo(f,b){const wi=$('wi');if(!f)return;say(f);
  const g=gloss(f,b);
  if(g){const s=S['b:'+f];wi.innerHTML=`<b>${esc(f)}</b> – ${esc(g)}<div class="meta">${!s?'noch neu':known(f)?'gelernt':'in Wiederholung'}</div>`;return}
  if(!b.own){wi.innerHTML=`<b>${esc(f)}</b>`;return}
- wi.innerHTML=`<b>${esc(f)}</b> – noch keine Übersetzung<div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="wAdd" placeholder="Deutsche Bedeutung" style="font-size:16px"><button class="btn small" id="wSave">Speichern</button></div>`;
+ wi.innerHTML=`<b>${esc(f)}</b> – noch keine Übersetzung<div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="wAdd" placeholder="Bedeutung, bei Verben z. B. schläft (dormir)" style="font-size:16px"><button class="btn small" id="wSave">Speichern</button></div>`;
  $('wAdd').focus();$('wSave').onclick=()=>{const v=$('wAdd').value.trim();if(!v)return;const m=MY[rb-BOOKS.length];m.dict=m.dict||{};m.dict[f]=v;saveMY();rebuild();stats();drawBooks();wordInfo(f,all()[rb])}}
 function learnBook(i){buildCats();$('cat').value='Buch: '+all()[i].t;newSeen=0;show('cards')}
 let draft=null;
@@ -579,7 +612,7 @@ $('nbGo').onclick=()=>{const t=$('nbT').value.trim(),x=$('nbX').value.trim();
  const forms=[];for(const s of pages)for(const c of s.split(/\s+/)){const f=nf(c);if(f&&!forms.includes(f)&&!NAMES[f])forms.push(f)}
  const unk=forms.filter(f=>!gloss(f,null));draft={t,pages};
  $('nbW').innerHTML=`<p class="meta">${pages.length} Seiten, ${forms.length} verschiedene Wörter, davon ${unk.length} noch ohne Übersetzung. Leer gelassene Wörter kannst du später beim Lesen ergänzen; Namen einfach leer lassen.</p>
- <div class="newgrid">${unk.map(f=>`<label for="u-${esc(f)}"><b>${esc(f)}</b></label><input type="text" data-u="${esc(f)}" id="u-${esc(f)}" placeholder="Deutsch">`).join('')}</div>
+ <div class="newgrid">${unk.map(f=>`<label for="u-${esc(f)}"><b>${esc(f)}</b></label><input type="text" data-u="${esc(f)}" id="u-${esc(f)}" placeholder="Deutsch – Verb: liest (leer)">`).join('')}</div>
  <button class="btn" id="nbSave">Buch speichern</button>`;
  $('nbSave').onclick=()=>{const dict={};$('nbW').querySelectorAll('[data-u]').forEach(i=>{const v=i.value.trim();if(v)dict[i.dataset.u]=v});
   MY.push({t:draft.t,p:draft.pages.map(s=>[s,'']),dict});saveMY();rebuild();stats();
@@ -671,7 +704,7 @@ keys($('tKeys'),()=>$('tIn'));
 /* ---------- Konjugieren ---------- */
 let vv=null,lastIn=null;
 function nextVerb(pick){let n=pick&&VERBS.find(v=>v.es===pick.es);if(!n)do{n=VERBS[Math.floor(Math.random()*VERBS.length)]}while(VERBS.length>1&&n===vv);vv=n;
- $('vInf').textContent=vv.es;$('vDe').innerHTML=esc(vv.de)+' '+(IRR[vv.es]?irrTag(vv.es):irrTag(vv.es)+` <span class="meta">(-${vv.es.slice(-2)})</span>`);
+ $('vInf').textContent=vv.es;$('vDe').innerHTML=esc(vv.de)+' '+(vv.src?`<div class="meta">Aus dem Buch: „${esc(vv.src)}“</div>`:'')+(IRR[vv.es]?irrTag(vv.es):irrTag(vv.es)+` <span class="meta">(-${vv.es.slice(-2)})</span>`);
  $('vGrid').innerHTML=P.map((p,i)=>`<label for="c${i}">${p}</label><input type="text" id="c${i}" autocapitalize="off" spellcheck="false" style="font-size:18px">`).join('');
  $('vSel').value=vv.es;$('vTab').hidden=true;$('vTab').innerHTML='';$('vShow').textContent='Konjugation ansehen';
  $('vGrid').querySelectorAll('input').forEach(i=>i.onfocus=()=>lastIn=i);lastIn=$('c0');$('vFb').textContent='';$('vFb').className='fb'}
@@ -683,7 +716,10 @@ $('vForm').onsubmit=e=>{e.preventDefault();const f=conj(vv.es);let right=0,acc=0
   else{inp.classList.add('bad');inp.insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}${s!==regc(vv.es)[i]?' <span class="irrtag" style="font-size:11px">unregelmäßig</span>':''}</div>`)}});
  const fb=$('vFb');fb.className='fb '+(right===6?'ok':'bad');fb.textContent=right===6?(acc?`Alle richtig – ${acc}× Akzent prüfen.`:'¡Perfecto! Alle sechs richtig.'):`${right} von 6 richtig.`};
 $('vNext').onclick=()=>nextVerb();
-$('vSel').innerHTML=VERBS.map(v=>`<option value="${esc(v.es)}">${esc(v.es)} – ${esc(v.de)}${IRR[v.es]?' ● unregelmäßig':''}</option>`).join('');
+function drawVSel(){const base=VERBS.filter(v=>!v.bk),bk=VERBS.filter(v=>v.bk).sort((a,b)=>a.es.localeCompare(b.es,'es'));
+ const o=v=>`<option value="${esc(v.es)}">${esc(v.es)} – ${esc(v.de)}${IRR[v.es]?' ● unregelmäßig':''}</option>`;
+ $('vSel').innerHTML=base.map(o).join('')+(bk.length?`<optgroup label="Aus den Büchern">${bk.map(o).join('')}</optgroup>`:'');if(vv)$('vSel').value=vv.es}
+drawVSel();
 $('vSel').onchange=()=>nextVerb(VERBS.find(v=>v.es===$('vSel').value));
 $('vShow').onclick=()=>{const t=$('vTab'),o=t.hidden;t.hidden=!o;t.innerHTML=o?conjTable(vv.es):'';$('vShow').textContent=o?'Konjugation ausblenden':'Konjugation ansehen'};$('vSay').onclick=()=>say(vv?conj(vv.es).join(', '):'');
 keys($('vKeys'),()=>lastIn);
