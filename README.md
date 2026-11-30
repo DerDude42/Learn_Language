@@ -1,7 +1,7 @@
 # Learn_Language
 
 Spanisch-Lern-App als eine einzige HTML-Datei (`index.html`), läuft direkt im Browser bzw. über GitHub Pages:
-https://derdude42.github.io/learn_language/
+https://derdude42.github.io/Learn_Language/
 
 ## Funktionen
 - **Bücher:** kurze Kleinkinderbücher zum Lesen, Wörter antippen für Bedeutung und Aussprache, Vorlesen (Deutsch → Spanisch, Spanisch → Deutsch, nur eine Sprache). Eigene Bücher per Text einfügen.
