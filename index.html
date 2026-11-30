@@ -199,11 +199,12 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
           <button class="btn" type="submit" id="tGo">Prüfen</button>
           <button class="btn ghost" type="button" id="tSkip">Lösung zeigen</button>
+          <button class="btn ghost" type="button" id="tMast" hidden>Kann ich sicher – beim Schreiben nicht mehr zeigen</button>
         </div>
       </form>
       <div class="fb" id="tFb" aria-live="polite"></div>
     </div>
-    <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben.</p>
+    <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben. Ein Wort gilt beim Schreiben als beherrscht, wenn du es als sicher markierst oder es 3 Wochen lang immer richtig getippt hast – unabhängig von den Karteikarten.</p>
   </section>
 
   <section id="v-verbs" hidden>
@@ -679,12 +680,17 @@ const CH=['á','é','í','ó','ú','ñ','ü','¿','¡'];
 function keys(el,target){el.innerHTML=CH.map(c=>`<button type="button" aria-label="${c} einfügen">${c}</button>`).join('');
  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=target();if(!t)return;const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+b.textContent+t.value.slice(t.selectionEnd??p);t.focus();t.setSelectionRange(p+1,p+1)})}
 let tw=null,tDone=false,streak=0;
-function nextType(){const p=pool().filter(w=>!mastered(S[w.id])),known=p.filter(w=>S[w.id]),src=known.length>=5?known:p;
- if(!src.length){tw=null;$('tHint').innerHTML='';$('tQ').textContent='¡Lo sabes todo!';$('tMeta').textContent='Alle Wörter dieses Themas beherrscht';$('tFb').textContent='';$('tIn').value='';return}
+/* Eigener Lernstand fürs Schreiben: c = seit wann ununterbrochen richtig, m = „kann ich sicher“ */
+const TKEY='spanisch-type-v1';let TS={};try{TS=JSON.parse(localStorage.getItem(TKEY)||'{}')||{}}catch(e){TS={}}
+const saveTS=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TS))}catch(e){}queueSync()};
+const typeMastered=id=>{const t=TS[id];return !!(t&&(t.m||(t.c&&Date.now()-t.c>=MASTER_DAYS*DAY)))};
+function typeResult(ok){const t={...(TS[tw.id]||{})},was=JSON.stringify(t);if(ok){if(!t.c)t.c=Date.now()}else t.c=0;if(JSON.stringify(t)!==was||!TS[tw.id]){t.t=Date.now();TS[tw.id]=t;saveTS()}}
+function nextType(){const p=pool().filter(w=>!typeMastered(w.id)),known=p.filter(w=>S[w.id]),src=known.length>=5?known:p;
+ if(!src.length){tw=null;$('tHint').innerHTML='';$('tQ').textContent='¡Lo sabes todo!';$('tMeta').textContent='Alle Wörter dieses Themas beim Schreiben beherrscht';$('tFb').textContent='';$('tIn').value='';$('tMast').hidden=true;return}
  let n;do{n=src[Math.floor(Math.random()*src.length)]}while(src.length>1&&n===tw);tw=n;tDone=false;hintOn=false;
  const de=$('dir').value==='de';$('tQ').textContent=de?tw.de:tw.es;drawTHint();
  $('tMeta').textContent=`${tw.c} · ${de?'auf Spanisch':'auf Deutsch'} · Serie: ${streak}`;
- $('tIn').value='';$('tFb').textContent='';$('tFb').className='fb';$('tGo').textContent='Prüfen';$('tKeys').hidden=!de;
+ $('tIn').value='';$('tFb').textContent='';$('tFb').className='fb';$('tGo').textContent='Prüfen';$('tKeys').hidden=!de;$('tMast').hidden=true;
  if(!de)say(tw.es);$('tIn').focus()}
 function drawTHint(){const h=$('tHint');if(!tw){h.innerHTML='';return}h.innerHTML=hintHTML($('dir').value==='de'?tw.es:tw.de);bindHint(h,drawTHint)}
 function checkType(e){e.preventDefault();if(!tw)return;if(tDone){nextType();return}
@@ -693,13 +699,14 @@ function checkType(e){e.preventDefault();if(!tw)return;if(tDone){nextType();retu
  const fb=$('tFb');let ok=false,warn='';
  for(const o of opts){if(clean(o)===clean(v)){ok=true;warn='';break}if(norm(o)===norm(v)){ok=true;warn='Akzent beachten: '}}
  if(!ok&&!de&&opts.some(o=>norm(o).includes(norm(v))&&norm(v).length>3))ok=true;
- tDone=true;$('tGo').textContent='Weiter';
+ tDone=true;$('tGo').textContent='Weiter';$('tMast').hidden=false;typeResult(ok);
  if(ok){streak++;fb.className='fb ok';fb.innerHTML=`${warn?esc(warn):'¡Correcto! '}<b>${esc(sol)}</b>`}
  else{streak=0;fb.className='fb bad';fb.innerHTML=`Richtig wäre: <b>${esc(sol)}</b>`}
  say(tw.es)}
 $('tForm').onsubmit=checkType;
-$('tSkip').onclick=()=>{if(!tw)return;streak=0;tDone=true;$('tGo').textContent='Weiter';$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;say(tw.es)};
+$('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;typeResult(false);$('tMast').hidden=false;$('tGo').textContent='Weiter';$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;say(tw.es)};
 keys($('tKeys'),()=>$('tIn'));
+$('tMast').onclick=()=>{if(!tw)return;TS[tw.id]={...(TS[tw.id]||{}),m:1,t:Date.now()};saveTS();toast('„'+tw.es+'“ kommt beim Schreiben nicht mehr dran.');nextType()};
 
 /* ---------- Konjugieren ---------- */
 let vv=null,lastIn=null;
@@ -729,15 +736,16 @@ function drawList(){const q=norm($('q').value),now=Date.now();
  const rows=pool().filter(w=>!q||norm(w.es).includes(q)||norm(w.de).includes(q));
  $('tb').innerHTML=rows.length?rows.map(w=>{const s=S[w.id],pct=s?Math.min(100,Math.round(Math.log2(1+s.i)/Math.log2(61)*100)):0;
   const mst=mastered(s);const st=!s?'neu':mst?'beherrscht':s.d<=now?'fällig':'in '+fmt(s.d-now);
-  return`<tr><td><b>${esc(w.es)}</b> <button class="say" data-s="${w.id}" aria-label="Vorlesen" style="width:36px;height:36px;font-size:14px">🔊</button></td><td>${esc(w.de)}</td><td>${esc(w.c)}</td><td><span class="lvl"><i style="width:${mst?100:pct}%"></i></span> <span class="meta">${st}</span>${mst?` <button class="btn ghost small" data-back="${esc(w.id)}">zurückholen</button>`:''}</td></tr>`}).join('')
+  return`<tr><td><b>${esc(w.es)}</b> <button class="say" data-s="${w.id}" aria-label="Vorlesen" style="width:36px;height:36px;font-size:14px">🔊</button></td><td>${esc(w.de)}</td><td>${esc(w.c)}</td><td><span class="lvl"><i style="width:${mst?100:pct}%"></i></span> <span class="meta">${st}</span>${mst?` <button class="btn ghost small" data-back="${esc(w.id)}">zurückholen</button>`:''}${typeMastered(w.id)?`<div class="meta">Schreiben: beherrscht <button class="btn ghost small" data-tback="${esc(w.id)}">zurückholen</button></div>`:''}</td></tr>`}).join('')
   :`<tr><td colspan="4" class="empty">Kein Treffer.</td></tr>`;
  $('tb').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const w=W.find(x=>String(x.id)===b.dataset.s);if(w)say(w.es)});
- $('tb').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=S[b.dataset.back];if(!s)return;delete s.m;s.i=Math.min(s.i||0,7);s.d=Date.now();save();stats();drawList()})}
+ $('tb').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=S[b.dataset.back];if(!s)return;delete s.m;s.i=Math.min(s.i||0,7);s.d=Date.now();save();stats();drawList()});
+ $('tb').querySelectorAll('[data-tback]').forEach(b=>b.onclick=()=>{TS[b.dataset.tback]={c:0,m:0,t:Date.now()};saveTS();drawList()})}
 $('q').oninput=drawList;
-$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
-$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
+$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
+$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
 let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textContent='Wirklich? Nochmal klicken';setTimeout(()=>{rstArm=false;$('rst').textContent='Alles zurücksetzen'},4000);return}
- S={};SY.resetAt=Date.now();saveSY();save();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
+ S={};TS={};SY.resetAt=Date.now();saveSY();save();saveTS();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
 
 /* ---------- Navigation ---------- */
 let view='cards';
@@ -774,7 +782,12 @@ function merge(R){let up=false;const rs=R.s||{},rb=Array.isArray(R.books)?R.book
  const bm=new Map();for(const b of rb)bm.set(b.t,b);
  for(const b of MY){const o=bm.get(b.t);if(!o||(b.at||0)>(o.at||0)){bm.set(b.t,b);if(!o||JSON.stringify(o)!==JSON.stringify(b))up=true}}
  const books=[...bm.values()].filter(b=>(bdel[b.t]||0)<(b.at||1));if(books.length!==bm.size)up=true;
- const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY);
+ const rt=(R.ts&&typeof R.ts==='object')?R.ts:{},tout={};
+ for(const k of new Set([...Object.keys(TS),...Object.keys(rt)])){const l=TS[k],r=rt[k];const w=l&&r?((l.t||0)>=(r.t||0)?l:r):(l||r);
+  if((w.t||0)<resetAt)continue;tout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
+ for(const k in rt)if(!tout[k])up=true;
+ const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS);
+ TS=tout;try{localStorage.setItem(TKEY,JSON.stringify(TS))}catch(e){}
  S=out;MY=books;for(const k in SNAP)delete SNAP[k];for(const k in S)SNAP[k]=ser(S[k]);for(const k in BSNAP)delete BSNAP[k];for(const b of MY)BSNAP[b.t]=bser(b);
  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}
  return{up,changed}}
@@ -785,7 +798,7 @@ async function syncNow(){if(!SY.tok)return;if(syBusy){syAgain=true;return}syBusy
    if(f){let c=f.content;if(f.truncated)c=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{R=JSON.parse(c||'{}')}catch(e){R={}}}}
   const{up,changed}=merge(R);
   if(changed){rebuild();stats();if(view==='list')drawList();else if(view==='books')drawBooks();else if(view==='cards'&&!shown)nextCard()}
-  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,resetAt:SY.resetAt,bdel:SY.bdel})}}});
+  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,resetAt:SY.resetAt,bdel:SY.bdel})}}});
   if(!SY.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Spanisch üben – Lernfortschritt',public:false,files:JSON.parse(body).files})});SY.gist=g.id}
   else if(up)await gh('/gists/'+SY.gist,{method:'PATCH',body});
   SY.last=Date.now();SY.err=''}
