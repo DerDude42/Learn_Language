@@ -71,6 +71,12 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.full .fullp{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.full .fullp:last-of-type{border-bottom:0}
+.full .page{font-size:clamp(22px,4.6vw,30px);margin:2px 0;text-wrap:pretty}
+.full .tr{font-size:17px;margin-top:2px}
+.say.pn{font:700 15px Outfit,sans-serif;color:var(--soft)}
+.winfo.sticky{position:sticky;bottom:0;background:var(--card);border-top:1.5px solid var(--line);margin:8px calc(-1*clamp(22px,5vw,44px)) calc(-1*clamp(22px,5vw,44px));padding:12px clamp(22px,5vw,44px);border-radius:0 0 18px 18px;min-height:56px}
 .hintrow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
 .hint2{font:600 clamp(20px,4.5vw,26px)/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.28em;color:var(--blue);overflow-wrap:anywhere;padding:6px 12px;border:1.5px dashed var(--line);border-radius:10px;background:var(--bg)}
 :root[data-theme=dark] .hint2{color:#9fb6ff}
@@ -458,6 +464,7 @@ const pool=()=>poolFor($('cat').value);
 
 let rb=null,rp=0,rtr=false,delArm=-1;
 const RKEY='spanisch-readmode-v1';let rmode='both';try{rmode=localStorage.getItem(RKEY)||'both'}catch(e){}
+const FKEY='spanisch-fullview-v1';let rfull=false;try{rfull=localStorage.getItem(FKEY)==='full'}catch(e){}
 const RMODES=[['both','Deutsch → Spanisch'],['esde','Spanisch → Deutsch'],['es','Nur Spanisch'],['de','Nur Deutsch']];
 function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
  if(rb===null){$('bGrid').innerHTML=all().map((b,i)=>{const f=bookWords(b),k=f.filter(known).length,mk=f.filter(x=>mastered(S['b:'+x])).length;
@@ -469,21 +476,39 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
   $('bGrid').querySelectorAll('[data-learn]').forEach(x=>x.onclick=()=>learnBook(+x.dataset.learn));
   $('bGrid').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const i=+x.dataset.del;if(delArm!==i){delArm=i;drawBooks();return}
    delArm=-1;MY.splice(i-BOOKS.length,1);saveMY();rebuild();stats();drawBooks()});return}
- const b=all()[rb],pg=b.p[rp];
- const words=pg[0].split(/\s+/).map(c=>{const f=nf(c);const cls='w'+(BK.has(f)&&!known(f)?' u':'')+(!f?'':'');return`<button class="${cls}" data-f="${esc(f)}">${esc(c)}</button>`}).join(' ');
- $('bRead').innerHTML=`<div class="bar"><button class="btn ghost small" id="rBack">← Alle Bücher</button><span class="meta">${esc(b.t)} · Seite ${rp+1} von ${b.p.length}</span></div>
- <div class="card" style="min-height:340px"><div class="page">${words}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}<hr>
- <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div>
- <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
- <button class="btn ghost" id="rPrev" ${rp?'':'disabled'}>Zurück</button><button class="btn ghost" id="rSay">Vorlesen</button>
- ${pg[1]?`<button class="btn ghost" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}
- <button class="btn" id="rNext">${rp<b.p.length-1?'Weiter':'Fertig'}</button></div></div>
- ${pg[1]?`<div class="seg" role="radiogroup" aria-label="Vorlesen in">${RMODES.map(([k,l])=>`<button role="radio" aria-checked="${rmode===k}" data-rm="${k}">${l}</button>`).join('')}</div>`:''}
- <div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button></div>`;
- $('rBack').onclick=()=>{rb=null;drawBooks()};$('rPrev').onclick=()=>{rp--;drawBooks()};
- $('rNext').onclick=()=>{if(rp<b.p.length-1)rp++;else rb=null;drawBooks()};
- $('rSay').onclick=()=>{const m=pg[1]?rmode:'es';speak(m==='both'?[[pg[1],'de'],[pg[0],'es']]:m==='esde'?[[pg[0],'es'],[pg[1],'de']]:m==='de'?[[pg[1],'de']]:[[pg[0],'es']])};
- $('bRead').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{rmode=x.dataset.rm;try{localStorage.setItem(RKEY,rmode)}catch(e){}drawBooks();$('rSay').click()});if($('rTr'))$('rTr').onclick=()=>{rtr=!rtr;drawBooks()};
+ const b=all()[rb],pg=b.p[rp],hasTr=b.p.some(x=>x[1]);
+ const wordsHTML=t=>t.split(/\s+/).map(c=>{const f=nf(c);return`<button class="w${BK.has(f)&&!known(f)?' u':''}" data-f="${esc(f)}">${esc(c)}</button>`}).join(' ');
+ const partsFor=x=>{const m=x[1]?rmode:'es';return m==='both'?[[x[1],'de'],[x[0],'es']]:m==='esde'?[[x[0],'es'],[x[1],'de']]:m==='de'?[[x[1],'de']]:[[x[0],'es']]};
+ const viewSeg=`<div class="seg" role="radiogroup" aria-label="Ansicht" style="margin:0">${[['page','Seitenweise'],['full','Ganzes Buch']].map(([k,l])=>`<button role="radio" aria-checked="${(rfull?'full':'page')===k}" data-view="${k}">${l}</button>`).join('')}</div>`;
+ const modeSeg=hasTr?`<div class="seg" role="radiogroup" aria-label="Vorlesen in">${RMODES.map(([k,l])=>`<button role="radio" aria-checked="${rmode===k}" data-rm="${k}">${l}</button>`).join('')}</div>`:'';
+ const head=`<div class="bar"><button class="btn ghost small" id="rBack">← Alle Bücher</button><span class="meta">${esc(b.t)}${rfull?` · ${b.p.length} Seiten`:` · Seite ${rp+1} von ${b.p.length}`}</span><span style="margin-inline-start:auto">${viewSeg}</span></div>`;
+ if(rfull){
+  $('bRead').innerHTML=`${head}<div class="card full" style="text-align:start;justify-content:flex-start">
+  ${b.p.map((x,i)=>`<div class="fullp"><button class="say pn" data-ps="${i}" aria-label="Seite ${i+1} vorlesen">${i+1}</button><div><div class="page">${wordsHTML(x[0])}</div>${rtr&&x[1]?`<div class="tr">${esc(x[1])}</div>`:''}</div></div>`).join('')}
+  <div class="winfo sticky" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung, auf eine Seitenzahl zum Vorlesen.</span></div></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+  <button class="btn" id="rAll">Ganzes Buch vorlesen</button><button class="btn ghost" id="rStop">Stopp</button>
+  ${hasTr?`<button class="btn ghost" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}</div>
+  ${modeSeg}<div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button></div>`;
+  $('rAll').onclick=()=>speak(b.p.flatMap(partsFor));
+  $('rStop').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}};
+  $('bRead').querySelectorAll('[data-ps]').forEach(x=>x.onclick=()=>speak(partsFor(b.p[+x.dataset.ps])));
+ }else{
+  $('bRead').innerHTML=`${head}<div class="card" style="min-height:340px"><div class="page">${wordsHTML(pg[0])}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}<hr>
+  <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+  <button class="btn ghost" id="rPrev" ${rp?'':'disabled'}>Zurück</button><button class="btn ghost" id="rSay">Vorlesen</button>
+  ${pg[1]?`<button class="btn ghost" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}
+  <button class="btn" id="rNext">${rp<b.p.length-1?'Weiter':'Fertig'}</button></div></div>
+  ${pg[1]?modeSeg:''}<div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button></div>`;
+  $('rPrev').onclick=()=>{rp--;drawBooks()};
+  $('rNext').onclick=()=>{if(rp<b.p.length-1)rp++;else rb=null;drawBooks()};
+  $('rSay').onclick=()=>speak(partsFor(pg));
+ }
+ $('rBack').onclick=()=>{rb=null;drawBooks()};
+ $('bRead').querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{rfull=x.dataset.view==='full';try{localStorage.setItem(FKEY,rfull?'full':'page')}catch(e){}drawBooks();window.scrollTo(0,0)});
+ $('bRead').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{rmode=x.dataset.rm;try{localStorage.setItem(RKEY,rmode)}catch(e){}drawBooks();if(!rfull)$('rSay').click()});
+ if($('rTr'))$('rTr').onclick=()=>{rtr=!rtr;drawBooks()};
  $('rLearn').onclick=()=>learnBook(rb);
  $('bRead').querySelectorAll('.w').forEach(x=>x.onclick=()=>{$('bRead').querySelectorAll('.w').forEach(y=>y.classList.remove('sel'));x.classList.add('sel');wordInfo(x.dataset.f,b)})}
 function wordInfo(f,b){const wi=$('wi');if(!f)return;say(f);

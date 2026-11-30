@@ -4,7 +4,7 @@ Spanisch-Lern-App als eine einzige HTML-Datei (`index.html`), läuft direkt im B
 https://derdude42.github.io/Learn_Language/
 
 ## Funktionen
-- **Bücher:** kurze Kleinkinderbücher zum Lesen, Wörter antippen für Bedeutung und Aussprache, Vorlesen (Deutsch → Spanisch, Spanisch → Deutsch, nur eine Sprache). Eigene Bücher per Text einfügen.
+- **Bücher:** kurze Kleinkinderbücher zum Lesen, Wörter antippen für Bedeutung und Aussprache, Vorlesen (Deutsch → Spanisch, Spanisch → Deutsch, nur eine Sprache), seitenweise oder als Komplettansicht am Stück. Eigene Bücher per Text einfügen.
 - **Karteikarten:** Wiederholung nach Anki-Prinzip, Tipp mit erstem Buchstaben und Unterstrichen, beherrschte Wörter werden aussortiert.
 - **Schreiben:** Wörter tippen, Sondertasten für á é í ó ú ñ ü ¿ ¡.
 - **Konjugieren:** Präsens, regelmäßige und wichtige unregelmäßige Verben.
