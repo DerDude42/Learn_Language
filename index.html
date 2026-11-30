@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanisch üben</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, konzentriert, wie ein gutes Karteikasten-Werkzeug – kein Spiel, kein Konfetti.
+   IDEA: eine Karteikarte auf einem Azulejo-Fliesenfeld; die Karte ist das Werkzeug.
+   PICTURE: die große Lernkarte selbst, oben, sofort benutzbar; Fliesenmuster als Rand.
+   COLOUR and TYPE: Azulejo-Blau dominant, Weiß, Safran als Akzent; Outfit + Source Sans 3.
+   LAYOUT: Kopfband mit Fortschritt, Tabs, darunter eine Spalte mit dem jeweiligen Modus. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6fb,#0c1430);--ink:light-dark(#111a33,#eef1fa);--soft:light-dark(#5a6480,#a9b3cf);
+--blue:#1d3a8f;--blue2:light-dark(#dfe6f8,#1a2a5c);--card:light-dark(#fff,#13204a);--line:light-dark(#d5dcee,#2a3a6e);
+--saf:#f2b705;--ok:#1f8a5b;--bad:#c8402f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.tab,.btn{font-family:Outfit,system-ui,sans-serif}
+header{background:var(--blue);color:#fff;padding:22px max(5vw,16px) 0;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.10' stroke-width='2'%3E%3Ccircle cx='28' cy='28' r='14'/%3E%3Cpath d='M28 0v56M0 28h56M8 8l40 40M48 8L8 48'/%3E%3C/g%3E%3C/svg%3E")}
+.top{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,6vw,44px);line-height:1.05;font-weight:800}
+.stats{display:flex;gap:18px;font-size:15px;opacity:.95}
+.stats b{display:block;font:700 24px Outfit,sans-serif;color:var(--saf)}
+nav{max-width:860px;margin:18px auto 0;display:flex;gap:4px;overflow-x:auto}
+.tab{flex:none;border:0;background:transparent;color:#fff;opacity:.8;font-size:16px;font-weight:500;padding:12px 16px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+main{max-width:860px;margin:auto;padding:24px max(4vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=text]{width:100%;font-size:20px}
+:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.btn{font-size:16px;font-weight:700;border:0;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;background:var(--blue);color:#fff}
+.btn.ghost{background:var(--blue2);color:var(--ink)}
+.btn.small{font-size:14px;padding:8px 12px;min-height:40px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,44px);box-shadow:0 14px 40px -24px rgba(16,30,80,.45);position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:8px;border-radius:18px 18px 0 0;background:repeating-linear-gradient(90deg,var(--blue) 0 16px,var(--saf) 16px 20px)}
+.meta{font-size:14px;color:var(--soft)}
+.big{font-size:clamp(30px,7vw,48px);font-weight:700;line-height:1.1;margin:10px 0;overflow-wrap:anywhere}
+.ans{font-size:clamp(24px,5vw,34px);font-family:Outfit,sans-serif;font-weight:500;color:var(--blue);margin-top:8px}
+:root[data-theme=dark] .ans{color:#9fb6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ans{color:#9fb6ff}}
+hr{border:0;border-top:1.5px dashed var(--line);margin:18px 0;width:100%}
+.say{background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:50%;width:44px;height:44px;cursor:pointer;font-size:18px;vertical-align:middle}
+.rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.rate .btn{display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.rate small{font:400 12px "Source Sans 3",sans-serif;opacity:.85}
+.r0{background:var(--bad)!important}.r1{background:#b7791f!important}.r2{background:var(--ok)!important}.r3{background:var(--blue)!important}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.keys button{min-width:44px;min-height:44px;font:600 18px Outfit,sans-serif;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.fb{min-height:56px;margin-top:14px;font-size:18px}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.hint{font-size:14px;color:var(--soft);margin-top:14px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 14px Outfit,sans-serif;color:var(--soft)}
+.lvl{display:inline-block;width:60px;height:8px;border-radius:4px;background:var(--blue2);overflow:hidden;vertical-align:middle}
+.lvl i{display:block;height:100%;background:var(--ok)}
+.conj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px 14px;align-items:center;text-align:left;margin-top:14px}
+.conj label{font-weight:600;color:var(--soft)}
+.conj input.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.conj input.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+.sol{font-size:14px;color:var(--bad);grid-column:2;margin-top:-6px}
+details{margin-top:28px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:8px}
+.empty{padding:30px 10px;color:var(--soft)}
+[hidden]{display:none!important}
+.btn:disabled{opacity:.4;cursor:default}
+.hintrow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.hint2{font:600 clamp(20px,4.5vw,26px)/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.28em;color:var(--blue);overflow-wrap:anywhere;padding:6px 12px;border:1.5px dashed var(--line);border-radius:10px;background:var(--bg)}
+:root[data-theme=dark] .hint2{color:#9fb6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hint2{color:#9fb6ff}}
+.hintbtn{font:600 14px Outfit,sans-serif;background:none;border:1.5px solid var(--line);color:var(--soft);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:0;margin:14px auto 0;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;max-width:100%}
+.seg button{font:600 15px Outfit,sans-serif;border:0;background:var(--card);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-inline-start:1.5px solid var(--line)}
+.seg button[aria-checked=true]{background:var(--blue);color:#fff}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;max-width:90vw;text-align:center}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.bk{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.cov{aspect-ratio:4/3;display:flex;align-items:flex-end;padding:16px;color:#fff;font:800 26px/1.05 Outfit,sans-serif;position:relative;overflow:hidden;text-wrap:balance}
+.cov::after{content:"";position:absolute;width:70%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.2);right:-14%;top:-22%}
+.cov::before{content:"";position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.14);right:30%;top:18%}
+.bk .in{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.prog{height:8px;background:var(--blue2);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+.page{font:600 clamp(28px,6vw,42px)/1.4 Outfit,sans-serif;margin:14px 0 6px;text-wrap:balance}
+.w{font:inherit;color:inherit;background:none;border:0;border-bottom:4px solid transparent;padding:0 3px;cursor:pointer;border-radius:6px;line-height:1.2}
+.w.u{border-bottom-color:var(--saf)}.w.sel{background:var(--blue2)}
+.winfo{min-height:64px;font-size:18px}
+.tr{color:var(--soft);font-size:19px;font-style:italic}
+.newgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 12px;align-items:center;margin:12px 0}
+.newgrid input,#addBk input{font-size:16px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.rate{grid-template-columns:repeat(2,minmax(0,1fr))}.conj{grid-template-columns:minmax(0,1fr)}.sol{grid-column:1}.stats{gap:14px}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--soft);font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .25s}.card.flip{animation:fl .3s}@keyframes fl{from{transform:rotateX(14deg);opacity:.6}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Spanisch üben</h1>
+    <div class="stats"><div><b id="sDue">0</b>fällig</div><div><b id="sNew">0</b>neu</div><div><b id="sKnown">0</b>gelernt</div><div><b id="sMast">0</b>beherrscht</div></div>
+  </div>
+  <nav role="tablist">
+    <button class="tab" role="tab" data-v="books" aria-selected="false">Bücher</button>
+    <button class="tab" role="tab" data-v="cards" aria-selected="true">Karteikarten</button>
+    <button class="tab" role="tab" data-v="type" aria-selected="false">Schreiben</button>
+    <button class="tab" role="tab" data-v="verbs" aria-selected="false">Konjugieren</button>
+    <button class="tab" role="tab" data-v="list" aria-selected="false">Wortliste</button>
+  </nav>
+</header>
+
+<main>
+  <div class="bar">
+    <select id="cat" aria-label="Thema"></select>
+    <select id="dir" aria-label="Richtung"><option value="de">Deutsch → Spanisch</option><option value="es">Spanisch → Deutsch</option></select>
+    <select id="voice" aria-label="Stimme" style="margin-inline-start:auto"><option value="on">Stimme: an</option><option value="off">Stimme: aus</option></select>
+  </div>
+  <div id="toast" role="status" hidden></div>
+
+  <section id="v-books" hidden>
+    <div id="bList">
+      <p class="meta" style="margin-top:0">Erst die Wörter eines Buchs lernen, dann lesen. Gelb unterstrichen = noch nicht gelernt. Die vier Bücher sind eigens für diese App geschrieben.</p>
+      <div class="books" id="bGrid"></div>
+      <details id="addBk">
+        <summary>Eigenes Buch hinzufügen</summary>
+        <p class="meta">Tippe den Text eines Buchs ab, das du besitzt, oder füge ihn ein. Er bleibt nur in diesem Browser. Bekannte Wörter werden automatisch übersetzt, für den Rest trägst du die Bedeutung ein – auch später beim Lesen per Tippen aufs Wort.</p>
+        <input type="text" id="nbT" placeholder="Titel des Buchs" aria-label="Titel">
+        <textarea id="nbX" placeholder="Spanischer Text, z. B. eine Zeile pro Seite …" aria-label="Spanischer Text" style="margin-top:8px;min-height:140px;font:16px/1.5 'Source Sans 3',sans-serif"></textarea>
+        <button class="btn small" id="nbGo" style="margin-top:8px">Wörter prüfen</button>
+        <div id="nbW"></div>
+      </details>
+    </div>
+    <div id="bRead" hidden></div>
+  </section>
+
+  <section id="v-cards">
+    <div class="card" id="fc"></div>
+    <p class="hint">Tasten: Leertaste = umdrehen · 1–4 = bewerten · S = vorlesen. 5 = „kann ich sicher“. Wörter, die du sicher kannst oder die über 3 Wochen sitzen, werden nicht mehr abgefragt.</p>
+  </section>
+
+  <section id="v-type" hidden>
+    <div class="card">
+      <div class="meta" id="tMeta"></div>
+      <div class="big" id="tQ"></div>
+      <div id="tHint"></div>
+      <form id="tForm" autocomplete="off">
+        <input type="text" id="tIn" aria-label="Deine Antwort" autocapitalize="off" spellcheck="false">
+        <div class="keys" id="tKeys"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn" type="submit" id="tGo">Prüfen</button>
+          <button class="btn ghost" type="button" id="tSkip">Lösung zeigen</button>
+        </div>
+      </form>
+      <div class="fb" id="tFb" aria-live="polite"></div>
+    </div>
+    <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben.</p>
+  </section>
+
+  <section id="v-verbs" hidden>
+    <div class="card">
+      <div class="meta">Präsens (presente de indicativo)</div>
+      <div class="big"><span id="vInf"></span> <button class="say" id="vSay" aria-label="Vorlesen">🔊</button></div>
+      <div class="meta" id="vDe"></div>
+      <form id="vForm" autocomplete="off"><div class="conj" id="vGrid"></div>
+        <div class="keys" id="vKeys" style="justify-content:center"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+          <button class="btn" type="submit">Prüfen</button>
+          <button class="btn ghost" type="button" id="vNext">Nächstes Verb</button>
+        </div>
+      </form>
+      <div class="fb" id="vFb" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="v-list" hidden>
+    <div class="bar"><input type="text" id="q" placeholder="Suchen …" aria-label="Wortliste durchsuchen" style="font-size:16px;max-width:320px"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Spanisch</th><th>Deutsch</th><th>Thema</th><th>Stand</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <details>
+      <summary>Fortschritt sichern oder übertragen</summary>
+      <p class="meta">Der Fortschritt wird nur in diesem Browser gespeichert. Zum Übertragen auf ein anderes Gerät: kopieren, dort einfügen, übernehmen.</p>
+      <textarea id="io" aria-label="Fortschrittsdaten"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn small" id="exp">Kopieren</button>
+        <button class="btn small ghost" id="imp">Einfügen übernehmen</button>
+        <button class="btn small ghost" id="rst">Alles zurücksetzen</button>
+      </div>
+      <div class="meta" id="ioMsg" style="margin-top:6px"></div>
+    </details>
+  </section>
+</main>
+
+<script>
+{
+const RAW=`hola|hallo|Grundlagen
+adiós|tschüss|Grundlagen
+buenos días|guten Morgen|Grundlagen
+buenas tardes|guten Tag (nachmittags)|Grundlagen
+buenas noches|gute Nacht / guten Abend|Grundlagen
+por favor|bitte|Grundlagen
+gracias|danke|Grundlagen
+de nada|gern geschehen|Grundlagen
+sí|ja|Grundlagen
+no|nein|Grundlagen
+perdón|Entschuldigung|Grundlagen
+lo siento|es tut mir leid|Grundlagen
+¿qué tal?|wie geht's?|Grundlagen
+muy bien|sehr gut|Grundlagen
+me llamo|ich heiße|Grundlagen
+encantado|freut mich|Grundlagen
+hasta luego|bis später|Grundlagen
+no entiendo|ich verstehe nicht|Grundlagen
+¿qué?|was?|Fragen
+¿quién?|wer?|Fragen
+¿dónde?|wo?|Fragen
+¿cuándo?|wann?|Fragen
+¿por qué?|warum?|Fragen
+¿cómo?|wie?|Fragen
+¿cuánto?|wie viel?|Fragen
+¿cuál?|welche(r)?|Fragen
+¿adónde?|wohin?|Fragen
+uno|eins|Zahlen
+dos|zwei|Zahlen
+tres|drei|Zahlen
+cuatro|vier|Zahlen
+cinco|fünf|Zahlen
+seis|sechs|Zahlen
+siete|sieben|Zahlen
+ocho|acht|Zahlen
+nueve|neun|Zahlen
+diez|zehn|Zahlen
+veinte|zwanzig|Zahlen
+cien|hundert|Zahlen
+mil|tausend|Zahlen
+el día|der Tag|Zeit
+la semana|die Woche|Zeit
+el mes|der Monat|Zeit
+el año|das Jahr|Zeit
+hoy|heute|Zeit
+mañana|morgen|Zeit
+ayer|gestern|Zeit
+ahora|jetzt|Zeit
+siempre|immer|Zeit
+nunca|nie|Zeit
+a veces|manchmal|Zeit
+la hora|die Stunde / Uhrzeit|Zeit
+temprano|früh|Zeit
+tarde|spät|Zeit
+lunes|Montag|Zeit
+viernes|Freitag|Zeit
+domingo|Sonntag|Zeit
+la familia|die Familie|Menschen
+el padre|der Vater|Menschen
+la madre|die Mutter|Menschen
+el hermano|der Bruder|Menschen
+la hermana|die Schwester|Menschen
+el hijo|der Sohn|Menschen
+la hija|die Tochter|Menschen
+el amigo|der Freund|Menschen
+la pareja|der Partner / die Partnerin|Menschen
+el hombre|der Mann|Menschen
+la mujer|die Frau|Menschen
+el niño|das Kind (Junge)|Menschen
+la gente|die Leute|Menschen
+el agua|das Wasser|Essen
+el pan|das Brot|Essen
+el café|der Kaffee|Essen
+la leche|die Milch|Essen
+la cerveza|das Bier|Essen
+el vino|der Wein|Essen
+la carne|das Fleisch|Essen
+el pescado|der Fisch (Essen)|Essen
+el queso|der Käse|Essen
+la fruta|das Obst|Essen
+la manzana|der Apfel|Essen
+el huevo|das Ei|Essen
+el desayuno|das Frühstück|Essen
+la comida|das Mittagessen / Essen|Essen
+la cena|das Abendessen|Essen
+la cuenta|die Rechnung|Essen
+el restaurante|das Restaurant|Essen
+la casa|das Haus|Alltag
+el coche|das Auto|Alltag
+la calle|die Straße|Alltag
+la ciudad|die Stadt|Alltag
+el trabajo|die Arbeit|Alltag
+la oficina|das Büro|Alltag
+el dinero|das Geld|Alltag
+el teléfono|das Telefon|Alltag
+el ordenador|der Computer|Alltag
+la puerta|die Tür|Alltag
+la mesa|der Tisch|Alltag
+la silla|der Stuhl|Alltag
+el libro|das Buch|Alltag
+la tienda|der Laden|Alltag
+el baño|das Bad / die Toilette|Alltag
+el tiempo|die Zeit / das Wetter|Alltag
+el hotel|das Hotel|Reisen
+la estación|der Bahnhof|Reisen
+el aeropuerto|der Flughafen|Reisen
+el billete|das Ticket|Reisen
+el tren|der Zug|Reisen
+la playa|der Strand|Reisen
+el mar|das Meer|Reisen
+la habitación|das Zimmer|Reisen
+la maleta|der Koffer|Reisen
+a la derecha|rechts|Reisen
+a la izquierda|links|Reisen
+todo recto|geradeaus|Reisen
+cerca|nah|Reisen
+lejos|weit weg|Reisen
+grande|groß|Adjektive
+pequeño|klein|Adjektive
+bueno|gut|Adjektive
+malo|schlecht|Adjektive
+nuevo|neu|Adjektive
+viejo|alt|Adjektive
+caro|teuer|Adjektive
+barato|billig|Adjektive
+fácil|leicht / einfach|Adjektive
+difícil|schwierig|Adjektive
+caliente|heiß|Adjektive
+frío|kalt|Adjektive
+bonito|schön|Adjektive
+cansado|müde|Adjektive
+contento|zufrieden / froh|Adjektive
+rápido|schnell|Adjektive
+lento|langsam|Adjektive
+ser|sein (dauerhaft)|Verben
+estar|sein (Zustand, Ort)|Verben
+tener|haben|Verben
+hacer|machen|Verben
+ir|gehen / fahren|Verben
+poder|können|Verben
+querer|wollen / mögen|Verben
+decir|sagen|Verben
+hablar|sprechen|Verben
+comer|essen|Verben
+beber|trinken|Verben
+vivir|wohnen / leben|Verben
+trabajar|arbeiten|Verben
+necesitar|brauchen|Verben
+saber|wissen|Verben
+conocer|kennen|Verben
+ver|sehen|Verben
+venir|kommen|Verben
+dar|geben|Verben
+llegar|ankommen|Verben
+pagar|bezahlen|Verben
+comprar|kaufen|Verben
+aprender|lernen|Verben
+escribir|schreiben|Verben
+abrir|öffnen|Verben
+y|und|Kleine Wörter
+o|oder|Kleine Wörter
+pero|aber|Kleine Wörter
+porque|weil|Kleine Wörter
+con|mit|Kleine Wörter
+sin|ohne|Kleine Wörter
+muy|sehr|Kleine Wörter
+también|auch|Kleine Wörter
+aquí|hier|Kleine Wörter
+allí|dort|Kleine Wörter
+mucho|viel|Kleine Wörter
+poco|wenig|Kleine Wörter
+más|mehr|Kleine Wörter
+todo|alles|Kleine Wörter`;
+const W=RAW.split('\n').map((l,i)=>{const[es,de,c]=l.split('|');return{id:i,es,de,c}});
+const CATS=[...new Set(W.map(w=>w.c))];
+
+const P=['yo','tú','él / ella / usted','nosotros','vosotros','ellos / ustedes'];
+const END={ar:['o','as','a','amos','áis','an'],er:['o','es','e','emos','éis','en'],ir:['o','es','e','imos','ís','en']};
+const IRR={ser:'soy eres es somos sois son',estar:'estoy estás está estamos estáis están',tener:'tengo tienes tiene tenemos tenéis tienen',
+hacer:'hago haces hace hacemos hacéis hacen',ir:'voy vas va vamos vais van',poder:'puedo puedes puede podemos podéis pueden',
+querer:'quiero quieres quiere queremos queréis quieren',decir:'digo dices dice decimos decís dicen',saber:'sé sabes sabe sabemos sabéis saben',
+conocer:'conozco conoces conoce conocemos conocéis conocen',ver:'veo ves ve vemos veis ven',venir:'vengo vienes viene venimos venís vienen',
+dar:'doy das da damos dais dan'};
+const VERBS=W.filter(w=>w.c==='Verben');
+const conj=inf=>IRR[inf]?IRR[inf].split(' '):END[inf.slice(-2)].map(e=>inf.slice(0,-2)+e);
+
+const KEY='spanisch-srs-v1',DAY=864e5;
+let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿¡?!.,]/g,'').replace(/\s+/g,' ').trim();
+const clean=s=>s.toLowerCase().replace(/[¿¡?!.,]/g,'').replace(/\s+/g,' ').trim();
+
+/* ---------- Stimmausgabe (Browserstimme) ---------- */
+const VKEY='spanisch-voice-v1';
+let vmode='on';try{vmode=localStorage.getItem(VKEY)==='off'?'off':'on'}catch(e){}
+let vES=null,vDE=null,toastT=null;
+const hasTTS=()=>{try{return 'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'}catch(e){return false}};
+const pickVoice=()=>{try{const v=speechSynthesis.getVoices();
+ vES=v.find(x=>/^es[-_]ES/i.test(x.lang))||v.find(x=>/^es/i.test(x.lang))||null;
+ vDE=v.find(x=>/^de[-_]DE/i.test(x.lang))||v.find(x=>/^de/i.test(x.lang))||null}catch(e){}};
+if(hasTTS()){try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3500)}
+const prep=t=>String(t).replace(/[¿¡]/g,'').replace(/\s*\/\s*/g,', ').trim();
+/* parts: [[text,'es'|'de'], …] – werden nacheinander gesprochen */
+function speak(parts){if(vmode==='off')return;
+ if(!hasTTS()){toast('Dieser Browser hat keine Sprachausgabe.');return}
+ try{speechSynthesis.cancel();pickVoice();
+  for(const[t,l]of parts){const x=prep(t);if(!x)continue;const u=new SpeechSynthesisUtterance(x);
+   u.lang=l==='de'?'de-DE':'es-ES';const v=l==='de'?vDE:vES;if(v)u.voice=v;u.rate=l==='de'?1:.9;speechSynthesis.speak(u)}
+  if(parts.some(p=>p[1]==='es')&&!vES)toast('Keine spanische Stimme gefunden – in den Geräteeinstellungen unter Sprachausgabe nachinstallieren.')}
+ catch(e){toast('Sprachausgabe nicht verfügbar.')}}
+const say=t=>speak([[t,'es']]);
+/* ---------- Tipp: erster Buchstabe + Unterstriche ---------- */
+let hintOn=false; /* gilt nur für die aktuelle Karte bzw. das aktuelle Wort */
+const hintSrc=a=>String(a).split(/\s*\/\s*/)[0].replace(/\s*\([^)]*\)\s*/g,' ').trim();
+function hintText(a){let first=true;return [...hintSrc(a)].map(c=>{if(/\p{L}/u.test(c)){if(first){first=false;return c}return '_'}if(c===' '){first=true;return '\u2002'}return c}).join('')}
+function hintCount(a){return [...hintSrc(a)].filter(c=>/\p{L}/u.test(c)).length}
+function hintHTML(a){return `<div class="hintrow">${hintOn?`<span class="hint2" aria-label="Tipp: ${hintCount(a)} Buchstaben">${esc(hintText(a))}</span><span class="meta">${hintCount(a)} Buchstaben</span>`:''}<button type="button" class="hintbtn" data-hint>${hintOn?'Tipp aus':'Tipp zeigen'}</button></div>`}
+function bindHint(root,redraw){root.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{hintOn=!hintOn;redraw()})}
+$('voice').value=vmode;
+$('voice').onchange=()=>{vmode=$('voice').value;try{localStorage.setItem(VKEY,vmode)}catch(e){}if(vmode==='on')speak([['Hallo!','de'],['¡Hola!','es']])};
+
+CATS.unshift('Alle Themen');
+
+/* ---------- Bücher ---------- */
+const BOOKS=[
+{t:'El gato Lolo',col:'#d9622b',p:[['Este es Lolo.','Das ist Lolo.'],['Lolo es un gato pequeño.','Lolo ist eine kleine Katze.'],['Lolo tiene hambre.','Lolo hat Hunger.'],['¿Dónde está la leche?','Wo ist die Milch?'],['La leche no está en la mesa.','Die Milch ist nicht auf dem Tisch.'],['La leche está en la cocina.','Die Milch ist in der Küche.'],['Lolo bebe la leche.','Lolo trinkt die Milch.'],['Ahora Lolo está contento.','Jetzt ist Lolo zufrieden.'],['Buenas noches, Lolo.','Gute Nacht, Lolo.']]},
+{t:'Los colores de Ana',col:'#1f8a5b',p:[['Ana tiene una pelota roja.','Ana hat einen roten Ball.'],['El cielo es azul.','Der Himmel ist blau.'],['El sol es amarillo.','Die Sonne ist gelb.'],['La hierba es verde.','Das Gras ist grün.'],['El perro de Ana es negro.','Anas Hund ist schwarz.'],['La nube es blanca.','Die Wolke ist weiß.'],['¿Y tú? ¿Qué color te gusta?','Und du? Welche Farbe gefällt dir?'],['A Ana le gusta el rojo.','Ana gefällt Rot.']]},
+{t:'Hora de dormir',col:'#2d3f8f',p:[['Es de noche.','Es ist Nacht.'],['Teo se lava los dientes.','Teo putzt sich die Zähne.'],['Teo se pone el pijama.','Teo zieht den Schlafanzug an.'],['Papá lee un cuento.','Papa liest eine Geschichte vor.'],['Teo abraza a su oso.','Teo umarmt seinen Bären.'],['La luna brilla en la ventana.','Der Mond leuchtet im Fenster.'],['Teo cierra los ojos.','Teo schließt die Augen.'],['Dulces sueños, Teo.','Süße Träume, Teo.']]},
+{t:'En la granja',col:'#a8730f',p:[['Vamos a la granja.','Wir fahren auf den Bauernhof.'],['La vaca dice: ¡muu!','Die Kuh sagt: Muh!'],['El cerdo come mucho.','Das Schwein frisst viel.'],['Las gallinas ponen huevos.','Die Hühner legen Eier.'],['El caballo corre rápido.','Das Pferd rennt schnell.'],['Hay tres patos en el agua.','Es gibt drei Enten im Wasser.'],['La oveja duerme debajo del árbol.','Das Schaf schläft unter dem Baum.'],['¡Adiós, animales!','Tschüss, Tiere!']]}];
+const BG={este:'dieser / das hier',es:'ist – dauerhaft (ser)',un:'ein',gato:'Katze, Kater (el gato)',pequeño:'klein',tiene:'hat (tener)',hambre:'Hunger (el hambre)',dónde:'wo',está:'ist – Ort/Zustand (estar)',la:'die – Artikel, weiblich',leche:'Milch (la leche)',no:'nicht / nein',en:'in / auf / an',mesa:'Tisch (la mesa)',cocina:'Küche (la cocina)',bebe:'trinkt (beber)',ahora:'jetzt',contento:'zufrieden, froh',buenas:'gute (weiblich Plural)',noches:'Nächte (la noche)',
+una:'eine',pelota:'Ball (la pelota)',roja:'rot (weiblich)',el:'der – Artikel, männlich',cielo:'Himmel (el cielo)',azul:'blau',sol:'Sonne (el sol)',amarillo:'gelb',hierba:'Gras (la hierba)',verde:'grün',perro:'Hund (el perro)',de:'von / aus',negro:'schwarz',nube:'Wolke (la nube)',blanca:'weiß (weiblich)',y:'und',tú:'du',qué:'was / welche',color:'Farbe (el color)',te:'dir / dich',gusta:'gefällt (gustar)',a:'zu / nach / an',le:'ihm / ihr',rojo:'rot / das Rot',
+noche:'Nacht (la noche)',se:'sich',lava:'wäscht (lavar)',los:'die – Artikel, männlich Plural',dientes:'Zähne (el diente)',pone:'legt, setzt (poner; se pone = zieht an)',pijama:'Schlafanzug (el pijama)',papá:'Papa',lee:'liest (leer)',cuento:'Geschichte, Märchen (el cuento)',abraza:'umarmt (abrazar)',su:'sein / ihr',oso:'Bär (el oso)',luna:'Mond (la luna)',brilla:'leuchtet (brillar)',ventana:'Fenster (la ventana)',cierra:'schließt (cerrar)',ojos:'Augen (el ojo)',dulces:'süße',sueños:'Träume (el sueño)',
+vamos:'wir gehen / fahren (ir)',granja:'Bauernhof (la granja)',vaca:'Kuh (la vaca)',dice:'sagt (decir)',cerdo:'Schwein (el cerdo)',come:'isst, frisst (comer)',mucho:'viel',las:'die – Artikel, weiblich Plural',gallinas:'Hühner (la gallina)',ponen:'legen (poner)',huevos:'Eier (el huevo)',caballo:'Pferd (el caballo)',corre:'rennt (correr)',rápido:'schnell',hay:'es gibt',tres:'drei',patos:'Enten (el pato)',agua:'Wasser (el agua)',oveja:'Schaf (la oveja)',duerme:'schläft (dormir)',debajo:'unter(halb)',del:'vom / des (de + el)',árbol:'Baum (el árbol)',adiós:'tschüss',animales:'Tiere (el animal)'};
+const NAMES={lolo:'Name',ana:'Name',teo:'Name',muu:'Muh – Tierlaut'};
+const BASEMAP={};for(const w of W)if(!/\s/.test(w.es))BASEMAP[w.es.replace(/[¿?¡!]/g,'')]=w.de;
+const BKEY='spanisch-books-v1';
+let MY=[];try{MY=JSON.parse(localStorage.getItem(BKEY)||'[]');if(!Array.isArray(MY))MY=[]}catch(e){MY=[]}
+const saveMY=()=>{try{localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}};
+const all=()=>BOOKS.concat(MY.map(b=>({...b,own:true,col:'#5b4b8a'})));
+const nf=c=>c.toLowerCase().replace(/[¿¡?!.,;:«»"“”„()…—–]/g,'').trim();
+const gloss=(f,b)=>(b&&b.dict&&b.dict[f])||BG[f]||BASEMAP[f]||'';
+const BK=new Map();
+function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.clear();
+ for(const b of all())for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(!f||BK.has(f)||NAMES[f])continue;
+  const g=gloss(f,b);if(!g)continue;const m=g.match(/^(.*?)\s*\(([^)]*)\)\s*$/);const w={id:'b:'+f,es:f,de:m?m[1]:g,note:m?m[2]:'',c:'Buch',ex:pg[0],bk:1};BK.set(f,w);W.push(w)}
+ buildCats()}
+function bookWords(b){const out=[];for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(f&&BK.has(f)&&!out.includes(f))out.push(f)}return out}
+const known=f=>{const s=S['b:'+f];return !!(s&&s.i>=1)};
+function buildCats(){const v=$('cat').value;const opts=CATS.concat(all().map(b=>'Buch: '+b.t));
+ $('cat').innerHTML=opts.map(c=>`<option>${esc(c)}</option>`).join('');if(opts.includes(v))$('cat').value=v}
+const poolFor=c=>{if(c.startsWith('Buch: ')){const b=all().find(x=>'Buch: '+x.t===c);return b?bookWords(b).map(f=>BK.get(f)):[]}
+ return c==='Alle Themen'?W:W.filter(w=>w.c===c)};
+const pool=()=>poolFor($('cat').value);
+
+let rb=null,rp=0,rtr=false,delArm=-1;
+const RKEY='spanisch-readmode-v1';let rmode='both';try{rmode=localStorage.getItem(RKEY)||'both'}catch(e){}
+const RMODES=[['both','Deutsch → Spanisch'],['esde','Spanisch → Deutsch'],['es','Nur Spanisch'],['de','Nur Deutsch']];
+function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
+ if(rb===null){$('bGrid').innerHTML=all().map((b,i)=>{const f=bookWords(b),k=f.filter(known).length,mk=f.filter(x=>mastered(S['b:'+x])).length;
+  return`<div class="bk"><div class="cov" style="background:${b.col}">${esc(b.t)}</div><div class="in">
+  <div class="meta">${b.p.length} Seiten · ${k} von ${f.length} Wörtern gelernt${mk?` (${mk} beherrscht)`:''}${b.own?' · eigenes Buch':''}</div>
+  <div class="prog"><i style="width:${f.length?k/f.length*100:0}%"></i></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn small" data-read="${i}">Lesen</button><button class="btn small ghost" data-learn="${i}">Wörter lernen</button>${b.own?`<button class="btn small ghost" data-del="${i}">${delArm===i?'Wirklich löschen?':'Löschen'}</button>`:''}</div></div></div>`}).join('');
+  $('bGrid').querySelectorAll('[data-read]').forEach(x=>x.onclick=()=>{rb=+x.dataset.read;rp=0;rtr=false;drawBooks()});
+  $('bGrid').querySelectorAll('[data-learn]').forEach(x=>x.onclick=()=>learnBook(+x.dataset.learn));
+  $('bGrid').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const i=+x.dataset.del;if(delArm!==i){delArm=i;drawBooks();return}
+   delArm=-1;MY.splice(i-BOOKS.length,1);saveMY();rebuild();stats();drawBooks()});return}
+ const b=all()[rb],pg=b.p[rp];
+ const words=pg[0].split(/\s+/).map(c=>{const f=nf(c);const cls='w'+(BK.has(f)&&!known(f)?' u':'')+(!f?'':'');return`<button class="${cls}" data-f="${esc(f)}">${esc(c)}</button>`}).join(' ');
+ $('bRead').innerHTML=`<div class="bar"><button class="btn ghost small" id="rBack">← Alle Bücher</button><span class="meta">${esc(b.t)} · Seite ${rp+1} von ${b.p.length}</span></div>
+ <div class="card" style="min-height:340px"><div class="page">${words}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}<hr>
+ <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div>
+ <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+ <button class="btn ghost" id="rPrev" ${rp?'':'disabled'}>Zurück</button><button class="btn ghost" id="rSay">Vorlesen</button>
+ ${pg[1]?`<button class="btn ghost" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}
+ <button class="btn" id="rNext">${rp<b.p.length-1?'Weiter':'Fertig'}</button></div></div>
+ ${pg[1]?`<div class="seg" role="radiogroup" aria-label="Vorlesen in">${RMODES.map(([k,l])=>`<button role="radio" aria-checked="${rmode===k}" data-rm="${k}">${l}</button>`).join('')}</div>`:''}
+ <div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button></div>`;
+ $('rBack').onclick=()=>{rb=null;drawBooks()};$('rPrev').onclick=()=>{rp--;drawBooks()};
+ $('rNext').onclick=()=>{if(rp<b.p.length-1)rp++;else rb=null;drawBooks()};
+ $('rSay').onclick=()=>{const m=pg[1]?rmode:'es';speak(m==='both'?[[pg[1],'de'],[pg[0],'es']]:m==='esde'?[[pg[0],'es'],[pg[1],'de']]:m==='de'?[[pg[1],'de']]:[[pg[0],'es']])};
+ $('bRead').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{rmode=x.dataset.rm;try{localStorage.setItem(RKEY,rmode)}catch(e){}drawBooks();$('rSay').click()});if($('rTr'))$('rTr').onclick=()=>{rtr=!rtr;drawBooks()};
+ $('rLearn').onclick=()=>learnBook(rb);
+ $('bRead').querySelectorAll('.w').forEach(x=>x.onclick=()=>{$('bRead').querySelectorAll('.w').forEach(y=>y.classList.remove('sel'));x.classList.add('sel');wordInfo(x.dataset.f,b)})}
+function wordInfo(f,b){const wi=$('wi');if(!f)return;say(f);
+ if(NAMES[f]){wi.innerHTML=`<b>${esc(f)}</b> – ${esc(NAMES[f])}`;return}
+ const g=gloss(f,b);
+ if(g){const s=S['b:'+f];wi.innerHTML=`<b>${esc(f)}</b> – ${esc(g)}<div class="meta">${!s?'noch neu':known(f)?'gelernt':'in Wiederholung'}</div>`;return}
+ if(!b.own){wi.innerHTML=`<b>${esc(f)}</b>`;return}
+ wi.innerHTML=`<b>${esc(f)}</b> – noch keine Übersetzung<div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="wAdd" placeholder="Deutsche Bedeutung" style="font-size:16px"><button class="btn small" id="wSave">Speichern</button></div>`;
+ $('wAdd').focus();$('wSave').onclick=()=>{const v=$('wAdd').value.trim();if(!v)return;const m=MY[rb-BOOKS.length];m.dict=m.dict||{};m.dict[f]=v;saveMY();rebuild();stats();drawBooks();wordInfo(f,all()[rb])}}
+function learnBook(i){buildCats();$('cat').value='Buch: '+all()[i].t;newSeen=0;show('cards')}
+let draft=null;
+$('nbGo').onclick=()=>{const t=$('nbT').value.trim(),x=$('nbX').value.trim();
+ if(!t||!x){$('nbW').innerHTML='<p class="meta">Bitte Titel und Text eingeben.</p>';return}
+ if(all().some(b=>b.t===t)){$('nbW').innerHTML='<p class="meta">Diesen Titel gibt es schon.</p>';return}
+ const pages=x.split(/\n+|(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/).map(s=>s.trim()).filter(Boolean);
+ const forms=[];for(const s of pages)for(const c of s.split(/\s+/)){const f=nf(c);if(f&&!forms.includes(f)&&!NAMES[f])forms.push(f)}
+ const unk=forms.filter(f=>!gloss(f,null));draft={t,pages};
+ $('nbW').innerHTML=`<p class="meta">${pages.length} Seiten, ${forms.length} verschiedene Wörter, davon ${unk.length} noch ohne Übersetzung. Leer gelassene Wörter kannst du später beim Lesen ergänzen; Namen einfach leer lassen.</p>
+ <div class="newgrid">${unk.map(f=>`<label for="u-${esc(f)}"><b>${esc(f)}</b></label><input type="text" data-u="${esc(f)}" id="u-${esc(f)}" placeholder="Deutsch">`).join('')}</div>
+ <button class="btn" id="nbSave">Buch speichern</button>`;
+ $('nbSave').onclick=()=>{const dict={};$('nbW').querySelectorAll('[data-u]').forEach(i=>{const v=i.value.trim();if(v)dict[i.dataset.u]=v});
+  MY.push({t:draft.t,p:draft.pages.map(s=>[s,'']),dict});saveMY();rebuild();stats();
+  $('nbT').value='';$('nbX').value='';$('nbW').innerHTML='<p class="meta">Gespeichert.</p>';$('addBk').open=false;drawBooks()}};
+
+const MASTER_DAYS=21;
+const mastered=s=>!!(s&&(s.m||s.i>=MASTER_DAYS));
+function stats(){const now=Date.now();let due=0,nw=0,kn=0,ms=0;
+ for(const w of W){const s=S[w.id];if(!s)nw++;else if(mastered(s))ms++;else{if(s.d<=now)due++;if(s.i>=1)kn++}}
+ $('sDue').textContent=due;$('sNew').textContent=nw;$('sKnown').textContent=kn;$('sMast').textContent=ms}
+
+/* ---------- Karteikarten ---------- */
+const NEW_PER_ROUND=10;let cur=null,shown=false,newSeen=0;
+function nextCard(){const now=Date.now(),p=pool();
+ const due=p.filter(w=>S[w.id]&&!mastered(S[w.id])&&S[w.id].d<=now).sort((a,b)=>S[a.id].d-S[b.id].d);
+ const fresh=p.filter(w=>!S[w.id]);
+ if(due.length)cur=due[0];else if(fresh.length&&newSeen<NEW_PER_ROUND)cur=fresh[0];else cur=null;
+ shown=false;hintOn=false;drawCard()}
+function fmt(ms){const m=ms/6e4;if(m<60)return Math.max(1,Math.round(m))+' Min';if(m<1440)return Math.round(m/60)+' Std';const d=m/1440;return d<30?Math.round(d)+' T':Math.round(d/30)+' Mon'}
+function plan(s,r){s=s?{...s}:{i:0,e:2.5,n:0};const now=Date.now();
+ if(r===0){s.i=0;s.e=Math.max(1.3,s.e-.2);s.d=now+6e4}
+ else if(r===1){s.i=s.i?Math.max(1,s.i*1.2):0;s.e=Math.max(1.3,s.e-.15);s.d=s.i?now+s.i*DAY:now+6e5}
+ else if(r===2){s.i=s.i?s.i*s.e:1;s.d=now+s.i*DAY}
+ else{s.i=s.i?s.i*s.e*1.3:4;s.e+=.15;s.d=now+s.i*DAY}
+ s.n++;return s}
+function drawCard(){const fc=$('fc');fc.classList.remove('flip');void fc.offsetWidth;fc.classList.add('flip');
+ if(!cur){const p=pool(),now=Date.now(),next=p.filter(w=>S[w.id]&&!mastered(S[w.id])).map(w=>S[w.id].d).sort((a,b)=>a-b)[0];
+  const allM=p.length&&p.every(w=>mastered(S[w.id])),freshLeft=p.some(w=>!S[w.id]);
+  const cats=[...$('cat').options].map(o=>o.value).filter(c=>c!==$('cat').value).map(c=>{const q=poolFor(c);
+   return{c,due:q.filter(w=>S[w.id]&&!mastered(S[w.id])&&S[w.id].d<=now).length,nw:q.filter(w=>!S[w.id]).length}});
+  const open=cats.filter(x=>x.due||x.nw),rest=cats.filter(x=>!x.due&&!x.nw);
+  const opt=x=>`<option value="${esc(x.c)}">${esc(x.c)}${x.due||x.nw?` – ${[x.due?x.due+' fällig':'',x.nw?x.nw+' neu':''].filter(Boolean).join(', ')}`:' – erledigt'}</option>`;
+  fc.innerHTML=`<div class="big">${allM?'¡Lo sabes todo!':'¡Muy bien!'}</div>
+  <p class="empty" style="padding-bottom:6px">${allM?'Du beherrschst alle Wörter dieses Themas.':`Mit „${esc($('cat').value)}“ bist du für jetzt durch${next?` – nächste Wiederholung in ${fmt(next-now)}`:''}.`}</p>
+  <p style="margin:0 0 10px;font-weight:600">Möchtest du ein weiteres Thema lernen?</p>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+   <select id="nextCat" aria-label="Nächstes Thema" style="max-width:100%">${open.map(opt).join('')}${rest.length?`<optgroup label="Nichts zu tun">${rest.map(opt).join('')}</optgroup>`:''}</select>
+   <button class="btn" id="goCat">Ja, lernen</button></div>
+  ${freshLeft&&!allM?`<div style="margin-top:12px"><button class="btn ghost" id="more">Nein, 10 weitere neue Wörter aus diesem Thema</button></div>`:''}`;
+  $('goCat').onclick=()=>{$('cat').value=$('nextCat').value;newSeen=0;nextCard()};
+  if($('more'))$('more').onclick=()=>{newSeen=0;nextCard()};return}
+ const de=$('dir').value==='de',q=de?cur.de:cur.es,a=de?cur.es:cur.de,s=S[cur.id];
+ fc.innerHTML=`<div class="meta">${esc(cur.c)} · ${s?'Wiederholung':'neu'}</div>
+  <div class="big">${esc(q)} ${de?'':'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>'}</div>
+  ${shown?'':hintHTML(a)}
+  ${shown?`<hr><div class="ans">${esc(a)} ${de?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div>
+  ${cur.note?`<div class="meta" style="margin-top:6px;font-size:16px">${esc(cur.note)}</div>`:''}
+  ${cur.ex?`<div class="meta" style="margin-top:8px">Im Buch: „${esc(cur.ex)}“</div>`:''}
+  <div class="rate">${['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button class="btn r${r}" data-r="${r}">${l}<small>${fmt(plan(s,r).d-Date.now())}</small></button>`).join('')}</div>
+  <button class="btn ghost small" id="mast" style="margin:12px auto 0">Kann ich sicher – nicht mehr zeigen (5)</button>`
+  :`<div style="margin-top:22px"><button class="btn" id="show">Umdrehen</button></div>`}`;
+ const sp=$('sp');if(sp)sp.onclick=()=>say(cur.es);bindHint(fc,drawCard);
+ if(!shown){$('show').onclick=flip;if(!de)say(cur.es)}
+ else{fc.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>rate(+b.dataset.r));$('mast').onclick=master}}
+function flip(){if(!cur||shown)return;shown=true;drawCard();if($('dir').value==='de')say(cur.es)}
+function rate(r){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]=plan(S[cur.id],r);save();stats();nextCard()}
+function master(){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]={...(S[cur.id]||{i:0,e:2.5,n:0}),m:1,d:Date.now()};save();stats();toast('„'+cur.es+'“ wird nicht mehr abgefragt.');nextCard()}
+
+/* ---------- Schreiben ---------- */
+const CH=['á','é','í','ó','ú','ñ','ü','¿','¡'];
+function keys(el,target){el.innerHTML=CH.map(c=>`<button type="button" aria-label="${c} einfügen">${c}</button>`).join('');
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=target();if(!t)return;const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+b.textContent+t.value.slice(t.selectionEnd??p);t.focus();t.setSelectionRange(p+1,p+1)})}
+let tw=null,tDone=false,streak=0;
+function nextType(){const p=pool().filter(w=>!mastered(S[w.id])),known=p.filter(w=>S[w.id]),src=known.length>=5?known:p;
+ if(!src.length){tw=null;$('tHint').innerHTML='';$('tQ').textContent='¡Lo sabes todo!';$('tMeta').textContent='Alle Wörter dieses Themas beherrscht';$('tFb').textContent='';$('tIn').value='';return}
+ let n;do{n=src[Math.floor(Math.random()*src.length)]}while(src.length>1&&n===tw);tw=n;tDone=false;hintOn=false;
+ const de=$('dir').value==='de';$('tQ').textContent=de?tw.de:tw.es;drawTHint();
+ $('tMeta').textContent=`${tw.c} · ${de?'auf Spanisch':'auf Deutsch'} · Serie: ${streak}`;
+ $('tIn').value='';$('tFb').textContent='';$('tFb').className='fb';$('tGo').textContent='Prüfen';$('tKeys').hidden=!de;
+ if(!de)say(tw.es);$('tIn').focus()}
+function drawTHint(){const h=$('tHint');if(!tw){h.innerHTML='';return}h.innerHTML=hintHTML($('dir').value==='de'?tw.es:tw.de);bindHint(h,drawTHint)}
+function checkType(e){e.preventDefault();if(!tw)return;if(tDone){nextType();return}
+ const de=$('dir').value==='de',v=$('tIn').value;if(!v.trim())return;
+ const sol=de?tw.es:tw.de,opts=sol.split(/\s*\/\s*|\s*\(.*?\)\s*/).filter(Boolean).concat(sol);
+ const fb=$('tFb');let ok=false,warn='';
+ for(const o of opts){if(clean(o)===clean(v)){ok=true;warn='';break}if(norm(o)===norm(v)){ok=true;warn='Akzent beachten: '}}
+ if(!ok&&!de&&opts.some(o=>norm(o).includes(norm(v))&&norm(v).length>3))ok=true;
+ tDone=true;$('tGo').textContent='Weiter';
+ if(ok){streak++;fb.className='fb ok';fb.innerHTML=`${warn?esc(warn):'¡Correcto! '}<b>${esc(sol)}</b>`}
+ else{streak=0;fb.className='fb bad';fb.innerHTML=`Richtig wäre: <b>${esc(sol)}</b>`}
+ say(tw.es)}
+$('tForm').onsubmit=checkType;
+$('tSkip').onclick=()=>{if(!tw)return;streak=0;tDone=true;$('tGo').textContent='Weiter';$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;say(tw.es)};
+keys($('tKeys'),()=>$('tIn'));
+
+/* ---------- Konjugieren ---------- */
+let vv=null,lastIn=null;
+function nextVerb(){let n;do{n=VERBS[Math.floor(Math.random()*VERBS.length)]}while(VERBS.length>1&&n===vv);vv=n;
+ $('vInf').textContent=vv.es;$('vDe').textContent=vv.de+(IRR[vv.es]?' · unregelmäßig':' · regelmäßig (-'+vv.es.slice(-2)+')');
+ $('vGrid').innerHTML=P.map((p,i)=>`<label for="c${i}">${p}</label><input type="text" id="c${i}" autocapitalize="off" spellcheck="false" style="font-size:18px">`).join('');
+ $('vGrid').querySelectorAll('input').forEach(i=>i.onfocus=()=>lastIn=i);lastIn=$('c0');$('vFb').textContent='';$('vFb').className='fb'}
+$('vForm').onsubmit=e=>{e.preventDefault();const f=conj(vv.es);let right=0,acc=0;
+ $('vGrid').querySelectorAll('.sol').forEach(x=>x.remove());
+ f.forEach((s,i)=>{const inp=$('c'+i),v=inp.value;inp.className='';
+  if(clean(v)===s){inp.classList.add('ok');right++}
+  else if(norm(v)===norm(s)){inp.classList.add('ok');right++;acc++;inp.insertAdjacentHTML('afterend',`<div class="sol">Akzent: ${esc(s)}</div>`)}
+  else{inp.classList.add('bad');inp.insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}</div>`)}});
+ const fb=$('vFb');fb.className='fb '+(right===6?'ok':'bad');fb.textContent=right===6?(acc?`Alle richtig – ${acc}× Akzent prüfen.`:'¡Perfecto! Alle sechs richtig.'):`${right} von 6 richtig.`};
+$('vNext').onclick=nextVerb;$('vSay').onclick=()=>say(vv?conj(vv.es).join(', '):'');
+keys($('vKeys'),()=>lastIn);
+
+/* ---------- Wortliste ---------- */
+function drawList(){const q=norm($('q').value),now=Date.now();
+ const rows=pool().filter(w=>!q||norm(w.es).includes(q)||norm(w.de).includes(q));
+ $('tb').innerHTML=rows.length?rows.map(w=>{const s=S[w.id],pct=s?Math.min(100,Math.round(Math.log2(1+s.i)/Math.log2(61)*100)):0;
+  const mst=mastered(s);const st=!s?'neu':mst?'beherrscht':s.d<=now?'fällig':'in '+fmt(s.d-now);
+  return`<tr><td><b>${esc(w.es)}</b> <button class="say" data-s="${w.id}" aria-label="Vorlesen" style="width:36px;height:36px;font-size:14px">🔊</button></td><td>${esc(w.de)}</td><td>${esc(w.c)}</td><td><span class="lvl"><i style="width:${mst?100:pct}%"></i></span> <span class="meta">${st}</span>${mst?` <button class="btn ghost small" data-back="${esc(w.id)}">zurückholen</button>`:''}</td></tr>`}).join('')
+  :`<tr><td colspan="4" class="empty">Kein Treffer.</td></tr>`;
+ $('tb').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const w=W.find(x=>String(x.id)===b.dataset.s);if(w)say(w.es)});
+ $('tb').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=S[b.dataset.back];if(!s)return;delete s.m;s.i=Math.min(s.i||0,7);s.d=Date.now();save();stats();drawList()})}
+$('q').oninput=drawList;
+$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
+$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
+let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textContent='Wirklich? Nochmal klicken';setTimeout(()=>{rstArm=false;$('rst').textContent='Alles zurücksetzen'},4000);return}
+ S={};save();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
+
+/* ---------- Navigation ---------- */
+let view='cards';
+function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+ ['books','cards','type','verbs','list'].forEach(x=>$('v-'+x).hidden=x!==v);
+ $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';
+ if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='verbs'&&!vv)nextVerb();if(v==='list')drawList()}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.v));
+$('cat').onchange=()=>{newSeen=0;show(view)};$('dir').onchange=()=>show(view);
+document.addEventListener('keydown',e=>{if(view!=='cards'||e.target.matches('input,textarea,select'))return;
+ if(e.key===' '){e.preventDefault();flip()}else if(/^[1-4]$/.test(e.key))rate(+e.key-1);else if(e.key==='5')master();else if(e.key.toLowerCase()==='s'&&cur)say(cur.es)});
+rebuild();stats();show('books');
+}
+</script>
+</body>
+</html>
