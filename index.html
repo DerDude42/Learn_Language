@@ -20,17 +20,17 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big,.tab,.btn{font-family:Outfit,system-ui,sans-serif}
-header{background:var(--blue);color:#fff;padding:22px max(5vw,16px) 0;
+header{background:var(--blue);color:#fff;padding:10px max(5vw,12px) 0;
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.10' stroke-width='2'%3E%3Ccircle cx='28' cy='28' r='14'/%3E%3Cpath d='M28 0v56M0 28h56M8 8l40 40M48 8L8 48'/%3E%3C/g%3E%3C/svg%3E")}
-.top{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-h1{margin:0;font-size:clamp(30px,6vw,44px);line-height:1.05;font-weight:800}
-.stats{display:flex;gap:18px;font-size:15px;opacity:.95}
-.stats b{display:block;font:700 24px Outfit,sans-serif;color:var(--saf)}
-nav{max-width:860px;margin:18px auto 0;display:flex;gap:4px;overflow-x:auto}
-.tab{flex:none;border:0;background:transparent;color:#fff;opacity:.8;font-size:16px;font-weight:500;padding:12px 16px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
+.top{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(19px,4vw,24px);line-height:1.1;font-weight:800}
+.stats{display:flex;gap:12px;margin-inline-start:auto;font-size:12px;opacity:.95}
+.stats b{font:700 15px Outfit,sans-serif;color:var(--saf);margin-inline-end:3px}
+nav{max-width:860px;margin:8px auto 0;display:flex;gap:4px;overflow-x:auto}
+.tab{flex:none;border:0;background:transparent;color:#fff;opacity:.8;font-size:15px;font-weight:500;padding:8px 12px;min-height:38px;border-radius:10px 10px 0 0;cursor:pointer}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
-main{max-width:860px;margin:auto;padding:24px max(4vw,16px) 60px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+main{max-width:860px;margin:auto;padding:14px max(4vw,12px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 input[type=text]{width:100%;font-size:20px}
 :focus-visible{outline:3px solid var(--saf);outline-offset:2px}
@@ -84,13 +84,29 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .seg button{font:600 15px Outfit,sans-serif;border:0;background:var(--card);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
 .seg button+button{border-inline-start:1.5px solid var(--line)}
 .seg button[aria-checked=true]{background:var(--blue);color:#fff}
+.menu{position:relative;order:1;color:var(--ink)}
+.mbtn{font:700 18px Outfit,sans-serif;width:38px;height:38px;border:1.5px solid rgba(255,255,255,.45);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+.mpan{position:absolute;right:0;top:calc(100% + 6px);z-index:8;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;width:min(260px,80vw);box-shadow:0 14px 40px -20px rgba(16,30,80,.5)}
+.mpan select{width:100%}
+.mpan .meta{font-size:12px;line-height:1.4}
+#cat{flex:1;max-width:340px}
+#v-cards .card{min-height:0;padding:clamp(16px,4vw,28px) clamp(14px,4vw,28px)}
+#v-cards .big{font-size:clamp(26px,6vw,40px);margin:6px 0}
+#v-cards .ans{font-size:clamp(22px,4.5vw,30px);margin-top:4px}
+#v-cards hr{margin:12px 0}
+#v-cards .rate{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+#v-cards .rate .btn{font-size:14px;padding:8px 4px}
+#v-cards #mast{margin-top:8px!important;font-size:13px;min-height:34px;padding:6px 10px}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;max-width:90vw;text-align:center}
-.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .bk{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-.cov{aspect-ratio:4/3;display:flex;align-items:flex-end;padding:16px;color:#fff;font:800 26px/1.05 Outfit,sans-serif;position:relative;overflow:hidden;text-wrap:balance}
+.cov{aspect-ratio:2/1;display:flex;align-items:flex-end;padding:10px 12px;color:#fff;font:800 18px/1.05 Outfit,sans-serif;position:relative;overflow:hidden;text-wrap:balance}
 .cov::after{content:"";position:absolute;width:70%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.2);right:-14%;top:-22%}
 .cov::before{content:"";position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.14);right:30%;top:18%}
-.bk .in{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.bk .in{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.bk .meta{font-size:12px;line-height:1.3}
+.bk .btn.small{font-size:13px;padding:6px 10px;min-height:34px}
+.bk .prog{height:6px}
 .prog{height:8px;background:var(--blue2);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
 .page{font:600 clamp(28px,6vw,42px)/1.4 Outfit,sans-serif;margin:14px 0 6px;text-wrap:balance}
 .w{font:inherit;color:inherit;background:none;border:0;border-bottom:4px solid transparent;padding:0 3px;cursor:pointer;border-radius:6px;line-height:1.2}
@@ -100,7 +116,7 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .newgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 12px;align-items:center;margin:12px 0}
 .newgrid input,#addBk input{font-size:16px}
 .scroll{overflow-x:auto}
-@media(max-width:600px){.rate{grid-template-columns:repeat(2,minmax(0,1fr))}.conj{grid-template-columns:minmax(0,1fr)}.sol{grid-column:1}.stats{gap:14px}
+@media(max-width:600px){.rate{grid-template-columns:repeat(2,minmax(0,1fr))}.conj{grid-template-columns:minmax(0,1fr)}.sol{grid-column:1}.stats{gap:10px;flex-basis:100%;order:2}
 table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--soft);font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .25s}.card.flip{animation:fl .3s}@keyframes fl{from{transform:rotateX(14deg);opacity:.6}}}
 </style>
@@ -110,6 +126,12 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <header>
   <div class="top">
     <h1>Spanisch üben</h1>
+    <div class="menu"><button class="mbtn" id="mBtn" aria-label="Einstellungen" aria-expanded="false" aria-controls="mPan">☰</button>
+      <div class="mpan" id="mPan" hidden>
+        <select id="dir" aria-label="Richtung"><option value="de">Deutsch → Spanisch</option><option value="es">Spanisch → Deutsch</option></select>
+        <select id="voice" aria-label="Stimme"><option value="on">Stimme: an</option><option value="off">Stimme: aus</option></select>
+        <p class="meta" id="mHint" style="margin:0">Tasten: Leertaste = umdrehen · 1–4 = bewerten · S = vorlesen · 5 = „kann ich sicher“. Wörter, die du sicher kannst oder die über 3 Wochen sitzen, werden nicht mehr abgefragt.</p>
+      </div></div>
     <div class="stats"><div><b id="sDue">0</b>fällig</div><div><b id="sNew">0</b>neu</div><div><b id="sKnown">0</b>gelernt</div><div><b id="sMast">0</b>beherrscht</div></div>
   </div>
   <nav role="tablist">
@@ -124,14 +146,12 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <main>
   <div class="bar">
     <select id="cat" aria-label="Thema"></select>
-    <select id="dir" aria-label="Richtung"><option value="de">Deutsch → Spanisch</option><option value="es">Spanisch → Deutsch</option></select>
-    <select id="voice" aria-label="Stimme" style="margin-inline-start:auto"><option value="on">Stimme: an</option><option value="off">Stimme: aus</option></select>
   </div>
   <div id="toast" role="status" hidden></div>
 
   <section id="v-books" hidden>
     <div id="bList">
-      <p class="meta" style="margin-top:0">Erst die Wörter eines Buchs lernen, dann lesen. Gelb unterstrichen = noch nicht gelernt. Die vier Bücher sind eigens für diese App geschrieben.</p>
+      <p class="meta" style="margin:0 0 10px;font-size:13px">Erst die Wörter eines Buchs lernen, dann lesen. Gelb unterstrichen = noch nicht gelernt. Die vier Bücher sind eigens für diese App geschrieben.</p>
       <div class="books" id="bGrid"></div>
       <details id="addBk">
         <summary>Eigenes Buch hinzufügen</summary>
@@ -147,7 +167,6 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
   <section id="v-cards">
     <div class="card" id="fc"></div>
-    <p class="hint">Tasten: Leertaste = umdrehen · 1–4 = bewerten · S = vorlesen. 5 = „kann ich sicher“. Wörter, die du sicher kannst oder die über 3 Wochen sitzen, werden nicht mehr abgefragt.</p>
   </section>
 
   <section id="v-type" hidden>
@@ -469,7 +488,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
   return`<div class="bk"><div class="cov" style="background:${b.col}">${esc(b.t)}</div><div class="in">
   <div class="meta">${b.p.length} Seiten · ${k} von ${f.length} Wörtern gelernt${mk?` (${mk} beherrscht)`:''}${b.own?' · eigenes Buch':''}</div>
   <div class="prog"><i style="width:${f.length?k/f.length*100:0}%"></i></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn small" data-read="${i}">Lesen</button><button class="btn small ghost" data-learn="${i}">Wörter lernen</button>${b.own?`<button class="btn small ghost" data-del="${i}">${delArm===i?'Wirklich löschen?':'Löschen'}</button>`:''}</div></div></div>`}).join('');
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn small" data-read="${i}">Lesen</button><button class="btn small ghost" data-learn="${i}" aria-label="Wörter lernen">Lernen</button>${b.own?`<button class="btn small ghost" data-del="${i}">${delArm===i?'Wirklich löschen?':'Löschen'}</button>`:''}</div></div></div>`}).join('');
   $('bGrid').querySelectorAll('[data-read]').forEach(x=>x.onclick=()=>{rb=+x.dataset.read;rp=0;rtr=false;drawBooks()});
   $('bGrid').querySelectorAll('[data-learn]').forEach(x=>x.onclick=()=>learnBook(+x.dataset.learn));
   $('bGrid').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const i=+x.dataset.del;if(delArm!==i){delArm=i;drawBooks();return}
@@ -576,7 +595,7 @@ function drawCard(){const fc=$('fc');fc.classList.remove('flip');void fc.offsetW
   ${cur.ex?`<div class="meta" style="margin-top:8px">Im Buch: „${esc(cur.ex)}“</div>`:''}
   <div class="rate">${['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button class="btn r${r}" data-r="${r}">${l}<small>${fmt(plan(s,r).d-Date.now())}</small></button>`).join('')}</div>
   <button class="btn ghost small" id="mast" style="margin:12px auto 0">Kann ich sicher – nicht mehr zeigen (5)</button>`
-  :`<div style="margin-top:22px"><button class="btn" id="show">Umdrehen</button></div>`}`;
+  :`<div style="margin-top:12px"><button class="btn" id="show">Umdrehen</button></div>`}`;
  const sp=$('sp');if(sp)sp.onclick=()=>say(cur.es);bindHint(fc,drawCard);
  if(!shown){$('show').onclick=flip;if(!de)say(cur.es)}
  else{fc.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>rate(+b.dataset.r));$('mast').onclick=master}}
@@ -646,9 +665,13 @@ let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textCont
 let view='cards';
 function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
  ['books','cards','type','verbs','list'].forEach(x=>$('v-'+x).hidden=x!==v);
- $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';
+ $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books';
  if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='verbs'&&!vv)nextVerb();if(v==='list')drawList()}
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.v));
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{menu(false);show(t.dataset.v)});
+function menu(o){$('mPan').hidden=!o;$('mBtn').setAttribute('aria-expanded',o)}
+$('mBtn').onclick=e=>{e.stopPropagation();menu($('mPan').hidden)};
+document.addEventListener('click',e=>{if(!$('mPan').hidden&&!e.target.closest('.menu'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 $('cat').onchange=()=>{newSeen=0;show(view)};$('dir').onchange=()=>show(view);
 document.addEventListener('keydown',e=>{if(view!=='cards'||e.target.matches('input,textarea,select'))return;
  if(e.key===' '){e.preventDefault();flip()}else if(/^[1-4]$/.test(e.key))rate(+e.key-1);else if(e.key==='5')master();else if(e.key.toLowerCase()==='s'&&cur)say(cur.es)});
