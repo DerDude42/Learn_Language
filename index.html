@@ -503,13 +503,16 @@ function speak(parts){if(vmode==='off')return;
   if(parts.some(p=>p[1]==='es')&&!vES)toast('Keine spanische Stimme gefunden – in den Geräteeinstellungen unter Sprachausgabe nachinstallieren.')}
  catch(e){toast('Sprachausgabe nicht verfügbar.')}}
 const say=t=>speak([[t,'es']]);
-/* ---------- Tipp: erster Buchstabe + Unterstriche ---------- */
-let hintOn=false; /* gilt nur für die aktuelle Karte bzw. das aktuelle Wort */
+/* ---------- Tipp: erster Buchstabe + Unterstriche, jeder weitere Klick deckt einen zufälligen Buchstaben auf ---------- */
+let hintOn=false; /* false = verborgen, sonst Set der zusätzlich aufgedeckten Positionen; gilt nur für die aktuelle Karte bzw. das aktuelle Wort */
 const hintSrc=a=>String(a).split(/\s*\/\s*/)[0].replace(/\s*\([^)]*\)\s*/g,' ').trim();
-function hintText(a){let first=true;return [...hintSrc(a)].map(c=>{if(/\p{L}/u.test(c)){if(first){first=false;return c}return '_'}if(c===' '){first=true;return '\u2002'}return c}).join('')}
+function hintHidden(a){const out=[];let first=true;[...hintSrc(a)].forEach((c,i)=>{if(/\p{L}/u.test(c)){if(first)first=false;else if(!(hintOn&&hintOn.has(i)))out.push(i)}else if(c===' ')first=true});return out}
+function hintText(a){const hid=new Set(hintHidden(a));return [...hintSrc(a)].map((c,i)=>hid.has(i)?'_':c===' '?' ':c).join('')}
 function hintCount(a){return [...hintSrc(a)].filter(c=>/\p{L}/u.test(c)).length}
-function hintHTML(a){return `<div class="hintrow">${hintOn?`<span class="hint2" aria-label="Tipp: ${hintCount(a)} Buchstaben">${esc(hintText(a))}</span><span class="meta">${hintCount(a)} Buchstaben</span>`:''}<button type="button" class="hintbtn" data-hint>${hintOn?'Tipp aus':'Tipp zeigen'}</button></div>`}
-function bindHint(root,redraw){root.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{hintOn=!hintOn;redraw()})}
+function hintHTML(a){const left=hintOn?hintHidden(a).length:1;
+ return `<div class="hintrow">${hintOn?`<span class="hint2" aria-label="Tipp: ${hintCount(a)} Buchstaben">${esc(hintText(a))}</span><span class="meta">${hintCount(a)} Buchstaben</span>`:''}<button type="button" class="hintbtn" data-hint="${esc(a)}" ${hintOn&&!left?'disabled':''}>${!hintOn?'Tipp zeigen':left?'Noch ein Buchstabe':'Alles aufgedeckt'}</button></div>`}
+function bindHint(root,redraw){root.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{const a=b.dataset.hint;
+ if(!hintOn)hintOn=new Set();else{const h=hintHidden(a);if(!h.length)return;hintOn.add(h[Math.floor(Math.random()*h.length)])}redraw()})}
 $('voice').value=vmode;
 $('voice').onchange=()=>{vmode=$('voice').value;try{localStorage.setItem(VKEY,vmode)}catch(e){}if(vmode==='on')speak([['Hallo!','de'],['¡Hola!','es']])};
 
