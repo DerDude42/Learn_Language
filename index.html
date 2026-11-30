@@ -489,7 +489,7 @@ vender:'verkaufen',creer:'glauben',deber:'müssen, sollen',recibir:'bekommen',de
 const VERBS=W.filter(w=>w.c==='Verben');
 const infOf=n=>{n=(n||'').split(';')[0].trim().toLowerCase();if(/^[a-záéíóúñ]+(ar|er|ir|ír)se$/.test(n))n=n.slice(0,-2);return /^[a-záéíóúñ]{2,}(ar|er|ir|ír)$/.test(n)?n:''};
 function addBookVerbs(){for(let i=VERBS.length-1;i>=0;i--)if(VERBS[i].bk)VERBS.splice(i,1);
- for(const w of W){if(!w.bk)continue;const inf=infOf(w.note);if(!inf||VERBS.some(v=>v.es===inf))continue;
+ for(const w of W){if(!w.bk)continue;const inf=w.inf||infOf(w.note);if(!inf||VERBS.some(v=>v.es===inf))continue;
   if(!IRR[inf]&&!END[inf.slice(-2)])continue;VERBS.push({es:inf,de:VDE[inf]||BASEMAP[inf]||`„${w.es}“ = ${w.de}`,c:'Verben',bk:1,src:w.ex})}
  VFORM.clear();if(typeof drawVSel==='function')drawVSel()}
 const regc=inf=>(END[inf.slice(-2).replace('í','i')]||END.ir).map(e=>inf.slice(0,-2)+e);
@@ -569,15 +569,25 @@ const all=()=>BOOKS.concat(MY.map(b=>({...b,own:true,col:'#5b4b8a'})));
 const nf=c=>c.toLowerCase().replace(/[¿¡?!.,;:«»"“”„()…—–]/g,'').trim();
 const gloss=(f,b)=>(b&&b.dict&&b.dict[f])||BG[f]||BASEMAP[f]||'';
 const BK=new Map();
-function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.clear();
+/* Verbformen aus Büchern werden immer in der Grundform (Infinitiv) abgefragt */
+const shortInf=n=>{n=(n||'').split(';')[0].trim().toLowerCase();return infOf(n)||(['ser','ir','ver','dar','oír'].includes(n)?n:'')};
+const FORMS=new Map();
+function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.clear();FORMS.clear();let mig=false;
  for(const b of all())for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(!f||BK.has(f)||NAMES[f])continue;
-  const g=gloss(f,b);if(!g)continue;const m=g.match(/^(.*?)\s*\(([^)]*)\)\s*$/);const w={id:'b:'+f,es:f,de:m?m[1]:g,note:m?m[2]:'',c:'Buch',ex:pg[0],bk:1};BK.set(f,w);W.push(w)}
+  const g=gloss(f,b);if(!g)continue;const m=g.match(/^(.*?)\s*\(([^)]*)\)\s*$/);const inf=m?shortInf(m[2]):'';
+  if(inf&&inf!==f){let w=W.find(x=>x.es===inf&&(!x.bk||x.inf));
+   if(!w){w={id:'b:'+inf,es:inf,de:VDE[inf]||BASEMAP[inf]||`Grundform von „${m[1]}“`,note:'',c:'Buch',ex:pg[0],bk:1,inf};W.push(w)}
+   BK.set(f,w);if(!FORMS.has(inf))FORMS.set(inf,[]);if(!FORMS.get(inf).includes(f))FORMS.get(inf).push(f);
+   if(S['b:'+f]&&!S[w.id]){S[w.id]={...S['b:'+f]};mig=true}continue}
+  const w={id:'b:'+f,es:f,de:m?m[1]:g,note:m?m[2]:'',c:'Buch',ex:pg[0],bk:1};BK.set(f,w);W.push(w)}
+ if(mig)save();
  buildCats();addBookVerbs()}
 function bookWords(b){const out=[];for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(f&&BK.has(f)&&!out.includes(f))out.push(f)}return out}
-const known=f=>{const s=S['b:'+f];return !!(s&&s.i>=1)};
+const bS=f=>{const w=BK.get(f);return w?S[w.id]:undefined};
+const known=f=>{const s=bS(f);return !!(s&&s.i>=1)};
 function buildCats(){const v=$('cat').value;const opts=CATS.concat(all().map(b=>'Buch: '+b.t));
  $('cat').innerHTML=opts.map(c=>`<option>${esc(c)}</option>`).join('');if(opts.includes(v))$('cat').value=v}
-const poolFor=c=>{if(c.startsWith('Buch: ')){const b=all().find(x=>'Buch: '+x.t===c);return b?bookWords(b).map(f=>BK.get(f)):[]}
+const poolFor=c=>{if(c.startsWith('Buch: ')){const b=all().find(x=>'Buch: '+x.t===c);return b?[...new Set(bookWords(b).map(f=>BK.get(f)))]:[]}
  return c==='Alle Themen'?W:W.filter(w=>w.c===c)};
 const pool=()=>poolFor($('cat').value);
 
@@ -586,7 +596,7 @@ const RKEY='spanisch-readmode-v1';let rmode='both';try{rmode=localStorage.getIte
 const FKEY='spanisch-fullview-v1';let rfull=false;try{rfull=localStorage.getItem(FKEY)==='full'}catch(e){}
 const RMODES=[['both','Deutsch → Spanisch'],['esde','Spanisch → Deutsch'],['es','Nur Spanisch'],['de','Nur Deutsch']];
 function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
- if(rb===null){$('bGrid').innerHTML=all().map((b,i)=>{const f=bookWords(b),k=f.filter(known).length,mk=f.filter(x=>mastered(S['b:'+x])).length;
+ if(rb===null){$('bGrid').innerHTML=all().map((b,i)=>{const f=bookWords(b),k=f.filter(known).length,mk=f.filter(x=>mastered(bS(x))).length;
   return`<div class="bk"><div class="cov" style="background:${b.col}">${esc(b.t)}</div><div class="in">
   <div class="meta">${b.p.length} Seiten · ${k} von ${f.length} Wörtern gelernt${mk?` (${mk} beherrscht)`:''}${b.own?' · eigenes Buch':''}</div>
   <div class="prog"><i style="width:${f.length?k/f.length*100:0}%"></i></div>
@@ -633,7 +643,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
 function wordInfo(f,b){const wi=$('wi');if(!f)return;say(f);
  if(NAMES[f]){wi.innerHTML=`<b>${esc(f)}</b> – ${esc(NAMES[f])}`;return}
  const g=gloss(f,b);
- if(g){const s=S['b:'+f];wi.innerHTML=`<b>${esc(f)}</b> – ${esc(g)}<div class="meta">${!s?'noch neu':known(f)?'gelernt':'in Wiederholung'}</div>`;return}
+ if(g){const s=bS(f),bw=BK.get(f),gf=bw&&bw.es!==f?` <span class="meta">· Grundform: <b>${esc(bw.es)}</b></span>`:'';wi.innerHTML=`<b>${esc(f)}</b> – ${esc(g)}${gf}<div class="meta">${!s?'noch neu':known(f)?'gelernt':'in Wiederholung'}</div>`;return}
  if(!b.own){wi.innerHTML=`<b>${esc(f)}</b>`;return}
  wi.innerHTML=`<b>${esc(f)}</b> – noch keine Übersetzung<div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="wAdd" placeholder="Bedeutung, bei Verben z. B. schläft (dormir)" style="font-size:16px"><button class="btn small" id="wSave">Speichern</button></div>`;
  $('wAdd').focus();$('wSave').onclick=()=>{const v=$('wAdd').value.trim();if(!v)return;const m=MY[rb-BOOKS.length];m.dict=m.dict||{};m.dict[f]=v;saveMY();rebuild();stats();drawBooks();wordInfo(f,all()[rb])}}
@@ -695,6 +705,7 @@ let cjLast=null;function drawCard(){const fc=$('fc'),same=cjLast===cur&&shown&&c
   ${shown?'':hintHTML(a)}
   ${shown?`<hr><div class="ans">${esc(a)} ${de?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div>
   ${cur.note?`<div class="meta" style="margin-top:6px;font-size:16px">${esc(cur.note)}</div>`:''}
+  ${FORMS.has(cur.es)?`<div class="meta" style="margin-top:6px">Im Buch als: ${FORMS.get(cur.es).map(x=>'„'+esc(x)+'“').join(', ')}</div>`:''}
   ${cur.ex?`<div class="meta" style="margin-top:8px">Im Buch: „${esc(cur.ex)}“</div>`:''}
   ${vb?`<div class="cjrow"><button class="btn ghost small" id="cjT" aria-expanded="${cjOpen}">${cjOpen?'Konjugation ▴':'Konjugation ▾'}</button><button class="btn ghost small" id="cjGo">${vb===cur.es?'Konjugieren üben':esc(vb)+' üben'} →</button></div>${cjOpen?conjTable(vb,cur.es):''}`:''}
   <div class="rate">${['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button class="btn r${r}" data-r="${r}">${l}<small>${fmt(plan(s,r).d-Date.now())}</small></button>`).join('')}</div>
