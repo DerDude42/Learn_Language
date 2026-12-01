@@ -185,7 +185,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
           <div class="prog" id="pProg" hidden><i style="width:0%"></i></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="pLoad" type="button">Stimme laden</button><button class="btn small ghost" id="pTest" type="button">Probe</button><button class="btn small ghost" id="pDel" type="button">Löschen</button></div>
         </div>
-        <p class="meta" id="mHint" style="margin:0">Tasten: Leertaste = umdrehen · 1–4 = bewerten · S = vorlesen · 5 = „kann ich sicher“ · K = Konjugation. Wörter, die du sicher kannst oder die über 3 Wochen sitzen, werden nicht mehr abgefragt.</p>
+        <p class="meta" id="mHint" style="margin:0">Tasten: Leertaste = umdrehen · 1–4 = bewerten · S = vorlesen · 5 = „kann ich sicher“ · K = Konjugation. Bewertung in Stufen: 1 Min → 10 Min → 1 Tag → 4 Tage → „Kann ich sicher“; jede Stufe wird durch die vorherige freigeschaltet. Als sicher markierte Wörter werden nicht mehr abgefragt.</p>
         <div class="sync" id="sync"></div>
       </div></div>
     <div class="stats"><div><b id="sDue">0</b>fällig</div><div><b id="sNew">0</b>neu</div><div><b id="sKnown">0</b>gelernt</div><div><b id="sMast">0</b>beherrscht</div></div>
@@ -247,7 +247,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div class="tconj" id="tConj" hidden></div>
       <div class="rate" id="tRate" hidden></div>
     </div>
-    <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben. Nach dem Prüfen bewertest du wie bei den Karteikarten (Nochmal / Schwer / Gut / Leicht, Tasten 1–4, Enter = Vorschlag). Beim Schreiben gilt ein eigener Wiederholungsplan, unabhängig von den Karteikarten; ab 3 Wochen Abstand oder mit „Kann ich sicher“ ist ein Wort beherrscht.</p>
+    <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben. Nach dem Prüfen bewertest du wie bei den Karteikarten (1 Min / 10 Min / 1 Tag / 4 Tage, nacheinander freigeschaltet, Tasten 1–4, Enter = Vorschlag). Beim Schreiben gilt ein eigener Plan, unabhängig von den Karteikarten; mit „Kann ich sicher“ ist ein Wort beherrscht.</p>
   </section>
 
   <section id="v-sent" hidden>
@@ -822,16 +822,14 @@ function fmt(ms){const m=ms/6e4;if(m<60)return Math.max(1,Math.round(m))+' Min';
    Jede Bewertung schaltet die nächste Stufe frei. Ältere Einträge ohne Stufe: nach Anzahl der Wiederholungen. */
 const lvOf=s=>s?(s.lv!=null?s.lv:Math.min(3,s.n||0)):0;
 const lvNext=(s,r)=>Math.max(lvOf(s),Math.min(4,r+1));
-function rateBtns(s,attr){const lv=lvOf(s),now=Date.now();return ['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>r<=lv
- ?`<button type="button" class="btn r${r}" ${attr}="${r}">${l}<small>${fmt(plan(s,r).d-now)}</small></button>`
- :`<button type="button" class="btn r${r} locked" disabled title="Wird freigeschaltet, sobald du „${['Nochmal','Schwer','Gut'][r-1]}“ gewählt hast">${l}<small>gesperrt</small></button>`).join('')}
-const mastLabel=s=>lvOf(s)>=4?'':' – erst nach „Leicht“';
-function plan(s,r){s=s?{...s}:{i:0,e:2.5,n:0};const now=Date.now();
- if(r===0){s.i=0;s.e=Math.max(1.3,s.e-.2);s.d=now+6e4}
- else if(r===1){s.i=s.i?Math.max(1,s.i*1.2):0;s.e=Math.max(1.3,s.e-.15);s.d=s.i?now+s.i*DAY:now+6e5}
- else if(r===2){s.i=s.i?s.i*s.e:1;s.d=now+s.i*DAY}
- else{s.i=s.i?s.i*s.e*1.3:4;s.e+=.15;s.d=now+s.i*DAY}
- s.n++;return s}
+const STEPL=['1 Min','10 Min','1 Tag','4 Tage'];
+function rateBtns(s,attr){const lv=lvOf(s);return ['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>r<=lv
+ ?`<button type="button" class="btn r${r}" ${attr}="${r}">${STEPL[r]}<small>${l}</small></button>`
+ :`<button type="button" class="btn r${r} locked" disabled title="Wird freigeschaltet, sobald du „${STEPL[r-1]}“ gewählt hast">${STEPL[r]}<small>gesperrt</small></button>`).join('')}
+const mastLabel=s=>lvOf(s)>=4?'':' – erst nach „4 Tage“';
+/* Feste Abstände je Stufe: 1 Min, 10 Min, 1 Tag, 4 Tage (danach „Kann ich sicher“) */
+const STEP=[6e4,6e5,DAY,4*DAY],STEPI=[0,0,1,4];
+function plan(s,r){s=s?{...s}:{i:0,e:2.5,n:0};s.i=STEPI[r];s.d=Date.now()+STEP[r];s.n=(s.n||0)+1;return s}
 let cjLast=null;function drawCard(){const fc=$('fc'),same=cjLast===cur&&shown&&cur;cjLast=shown?cur:null;if(!same){fc.classList.remove('flip');void fc.offsetWidth;fc.classList.add('flip')}
  if(!cur){const p=pool(),now=Date.now(),next=p.filter(w=>S[w.id]&&!mastered(S[w.id])).map(w=>S[w.id].d).sort((a,b)=>a-b)[0];
   const allM=p.length&&p.every(w=>mastered(S[w.id])),freshLeft=p.some(w=>!S[w.id]);
@@ -926,7 +924,7 @@ function drawTHint(){const h=$('tHint');if(!tw){h.innerHTML='';return}h.innerHTM
 function showTRate(){const b=tBase(tw.id),now=Date.now();
  $('tRate').innerHTML=rateBtns(TS[tw.id],'data-tr');tSug=Math.min(tSug,lvOf(TS[tw.id]));
  $('tRate').querySelectorAll('[data-tr]').forEach(x=>x.onclick=()=>rateType(+x.dataset.tr));
- $('tRate').hidden=false;$('tMast').hidden=false;$('tMast').disabled=lvOf(TS[tw.id])<4;$('tMast').textContent='Kann ich sicher – beim Schreiben nicht mehr zeigen'+mastLabel(TS[tw.id]);$('tGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][tSug]+')'}
+ $('tRate').hidden=false;$('tMast').hidden=false;$('tMast').disabled=lvOf(TS[tw.id])<4;$('tMast').textContent='Kann ich sicher – beim Schreiben nicht mehr zeigen'+mastLabel(TS[tw.id]);$('tGo').textContent='Weiter ('+STEPL[tSug]+')'}
 function rateType(r){if(!tw||!tDone||tPhase==='conj'||r>lvOf(TS[tw.id]))return;if(!tSched(tw.id))tNew++;const n=plan(tBase(tw.id),r);n.lv=lvNext(TS[tw.id],r);delete n.c;n.t=Date.now();TS[tw.id]=n;saveTS();nextType()}
 function checkType(e){e.preventDefault();if(!tw)return;if(tPhase==='conj'){checkTConj();return}if(tDone){rateType(tSug);return}
  const de=$('dir').value==='de',v=$('tIn').value;if(!v.trim())return;
@@ -988,7 +986,7 @@ function drawSHint(){const h=$('sHint');if(!sc){h.innerHTML='';return}h.innerHTM
 function showSRate(){const b=sBase(sc.id),now=Date.now();
  $('sRate').innerHTML=rateBtns(SS[sc.id],'data-sr');sOk=Math.min(sOk,lvOf(SS[sc.id]));
  $('sRate').querySelectorAll('[data-sr]').forEach(x=>x.onclick=()=>rateSent(+x.dataset.sr));
- $('sRate').hidden=false;$('sMast').hidden=false;$('sMast').disabled=lvOf(SS[sc.id])<4;$('sMast').textContent='Kann ich sicher – nicht mehr zeigen'+mastLabel(SS[sc.id]);$('sSay').hidden=false;$('sSay').textContent='Anhören';$('sGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][sOk]+')'}
+ $('sRate').hidden=false;$('sMast').hidden=false;$('sMast').disabled=lvOf(SS[sc.id])<4;$('sMast').textContent='Kann ich sicher – nicht mehr zeigen'+mastLabel(SS[sc.id]);$('sSay').hidden=false;$('sSay').textContent='Anhören';$('sGo').textContent='Weiter ('+STEPL[sOk]+')'}
 function rateSent(r){if(!sc||!sDone||r>lvOf(SS[sc.id]))return;if(!sSched(sc.id))sNew++;const n=plan(sBase(sc.id),r);n.lv=lvNext(SS[sc.id],r);n.t=Date.now();SS[sc.id]=n;saveSS();nextSent()}
 function checkSent(e){e&&e.preventDefault();if(!sc)return;if(sDone){rateSent(sOk);return}
  const v=$('sIn').value;if(!v.trim())return;const c=sCompare(sc.es,v),fb=$('sFb');sDone=true;
