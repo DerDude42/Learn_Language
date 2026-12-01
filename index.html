@@ -71,6 +71,9 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.tgl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font:600 15px Outfit,sans-serif}
+.tgl input{width:20px;height:20px;accent-color:var(--blue);margin:0}
+.tgl:has(input:checked){border-color:var(--blue);background:var(--blue2)}
 .sdiff{font:600 20px/1.6 Outfit,sans-serif;margin:6px 0}
 .sdiff .ok{color:var(--ok)}.sdiff .ac{color:#b7791f;text-decoration:underline dotted}.sdiff .no{color:var(--bad);text-decoration:underline wavy;text-underline-offset:4px}
 .sdiff .ex{color:var(--soft);font-size:15px;text-decoration:line-through}
@@ -189,6 +192,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 
   <section id="v-cards">
+    <div class="bar" style="justify-content:flex-end;margin-bottom:10px"><label class="tgl"><input type="checkbox" id="dueOnly"> <span>Nur fällige Karten <span class="meta" id="dueCnt"></span></span></label></div>
     <div class="card" id="fc"></div>
   </section>
 
@@ -670,9 +674,13 @@ function stats(){const now=Date.now();let due=0,nw=0,kn=0,ms=0;
 
 /* ---------- Karteikarten ---------- */
 const NEW_PER_ROUND=10;let cur=null,shown=false,newSeen=0,cjOpen=false;
+/* Option: nur fällige Karten, keine neuen Wörter */
+const DOKEY='spanisch-dueonly-v1';let dueOnly=false;try{dueOnly=localStorage.getItem(DOKEY)==='1'}catch(e){}
+$('dueOnly').checked=dueOnly;
+$('dueOnly').onchange=()=>{dueOnly=$('dueOnly').checked;try{localStorage.setItem(DOKEY,dueOnly?'1':'0')}catch(e){}newSeen=0;nextCard()};
 function nextCard(){const now=Date.now(),p=pool();
  const due=p.filter(w=>S[w.id]&&!mastered(S[w.id])&&S[w.id].d<=now).sort((a,b)=>S[a.id].d-S[b.id].d);
- const fresh=p.filter(w=>!S[w.id]);
+ const fresh=dueOnly?[]:p.filter(w=>!S[w.id]);$('dueCnt').textContent=`(${due.length})`;
  if(due.length)cur=due[0];else if(fresh.length&&newSeen<NEW_PER_ROUND)cur=fresh[0];else cur=null;
  shown=false;hintOn=false;cjOpen=false;drawCard()}
 function fmt(ms){const m=ms/6e4;if(m<60)return Math.max(1,Math.round(m))+' Min';if(m<1440)return Math.round(m/60)+' Std';const d=m/1440;return d<30?Math.round(d)+' T':Math.round(d/30)+' Mon'}
@@ -686,18 +694,18 @@ let cjLast=null;function drawCard(){const fc=$('fc'),same=cjLast===cur&&shown&&c
  if(!cur){const p=pool(),now=Date.now(),next=p.filter(w=>S[w.id]&&!mastered(S[w.id])).map(w=>S[w.id].d).sort((a,b)=>a-b)[0];
   const allM=p.length&&p.every(w=>mastered(S[w.id])),freshLeft=p.some(w=>!S[w.id]);
   const cats=[...$('cat').options].map(o=>o.value).filter(c=>c!==$('cat').value).map(c=>{const q=poolFor(c);
-   return{c,due:q.filter(w=>S[w.id]&&!mastered(S[w.id])&&S[w.id].d<=now).length,nw:q.filter(w=>!S[w.id]).length}});
+   return{c,due:q.filter(w=>S[w.id]&&!mastered(S[w.id])&&S[w.id].d<=now).length,nw:dueOnly?0:q.filter(w=>!S[w.id]).length}});
   const open=cats.filter(x=>x.due||x.nw),rest=cats.filter(x=>!x.due&&!x.nw);
   const opt=x=>`<option value="${esc(x.c)}">${esc(x.c)}${x.due||x.nw?` – ${[x.due?x.due+' fällig':'',x.nw?x.nw+' neu':''].filter(Boolean).join(', ')}`:' – erledigt'}</option>`;
   fc.innerHTML=`<div class="big">${allM?'¡Lo sabes todo!':'¡Muy bien!'}</div>
-  <p class="empty" style="padding-bottom:6px">${allM?'Du beherrschst alle Wörter dieses Themas.':`Mit „${esc($('cat').value)}“ bist du für jetzt durch${next?` – nächste Wiederholung in ${fmt(next-now)}`:''}.`}</p>
+  <p class="empty" style="padding-bottom:6px">${allM?'Du beherrschst alle Wörter dieses Themas.':`${dueOnly?`In „${esc($('cat').value)}“ ist keine Karte mehr fällig`:`Mit „${esc($('cat').value)}“ bist du für jetzt durch`}${next?` – nächste Wiederholung in ${fmt(next-now)}`:''}.`}</p>
   <p style="margin:0 0 10px;font-weight:600">Möchtest du ein weiteres Thema lernen?</p>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
    <select id="nextCat" aria-label="Nächstes Thema" style="max-width:100%">${open.map(opt).join('')}${rest.length?`<optgroup label="Nichts zu tun">${rest.map(opt).join('')}</optgroup>`:''}</select>
    <button class="btn" id="goCat">Ja, lernen</button></div>
-  ${freshLeft&&!allM?`<div style="margin-top:12px"><button class="btn ghost" id="more">Nein, 10 weitere neue Wörter aus diesem Thema</button></div>`:''}`;
+  ${freshLeft&&!allM?`<div style="margin-top:12px"><button class="btn ghost" id="more">${dueOnly?'Neue Wörter lernen („Nur fällige“ ausschalten)':'Nein, 10 weitere neue Wörter aus diesem Thema'}</button></div>`:''}`;
   $('goCat').onclick=()=>{$('cat').value=$('nextCat').value;newSeen=0;nextCard()};
-  if($('more'))$('more').onclick=()=>{newSeen=0;nextCard()};return}
+  if($('more'))$('more').onclick=()=>{if(dueOnly){dueOnly=false;$('dueOnly').checked=false;try{localStorage.setItem(DOKEY,'0')}catch(e){}}newSeen=0;nextCard()};return}
  const de=$('dir').value==='de',q=de?cur.de:cur.es,a=de?cur.es:cur.de,s=S[cur.id];
  const vb=verbInf(cur);
  fc.innerHTML=`<div class="meta">${esc(cur.c)} · ${s?'Wiederholung':'neu'}${vb&&(shown||!de)?irrTag(vb):''}</div>
