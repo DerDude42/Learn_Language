@@ -12,3 +12,8 @@ https://derdude42.github.io/Learn_Language/
 - **Wortliste:** Suche, Lernstand, Fortschritt sichern/übertragen.
 
 Der Lernfortschritt wird nur im Browser gespeichert (localStorage). Sprachausgabe über die Stimme des Browsers/Geräts.
+
+## Sprachausgabe
+Standard ist eine natürliche **Piper**-Stimme, die per [vits-web](https://github.com/diffusionstudio/vits-web) (MIT) und ONNX Runtime direkt im Browser läuft. Das Stimmmodell (ca. 20–110 MB je nach Stimme) wird einmalig von Hugging Face geladen und im Browser gespeichert (Origin Private File System), danach offline nutzbar. Ist sie nicht verfügbar, spricht die Browserstimme.
+
+**Lizenzhinweis für eine spätere App-Veröffentlichung:** Die Phonemisierung basiert auf eSpeak NG (GPL-3.0), die Stimmmodelle haben je eigene Lizenzen (siehe jeweilige MODEL_CARD unter rhasspy/piper-voices). Vor einer Veröffentlichung prüfen.

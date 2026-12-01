@@ -107,6 +107,8 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .irr{color:#ff8a4c}}
 .cj tr.hi td{background:var(--blue2)}.cj tr.hi td:first-child{border-radius:6px 0 0 6px}.cj tr.hi td:last-child{border-radius:0 6px 6px 0}
 .cjrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.piper{display:flex;flex-direction:column;gap:6px;border-top:1.5px solid var(--line);padding-top:8px}
+.piper .meta{font-size:13px}
 .sync{border-top:1.5px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .sync b{font:600 15px Outfit,sans-serif}
 .sync input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%}
@@ -153,7 +155,16 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <div class="menu"><button class="mbtn" id="mBtn" aria-label="Einstellungen" aria-expanded="false" aria-controls="mPan">☰</button>
       <div class="mpan" id="mPan" hidden>
         <select id="dir" aria-label="Richtung"><option value="de">Deutsch → Spanisch</option><option value="es">Spanisch → Deutsch</option></select>
-        <select id="voice" aria-label="Stimme"><option value="on">Stimme: an</option><option value="off">Stimme: aus</option></select>
+        <select id="voice" aria-label="Stimme"><option value="piper">Stimme: natürlich (Piper)</option><option value="on">Stimme: Browser</option><option value="off">Stimme: aus</option></select>
+        <div class="piper" id="piper" hidden>
+          <label class="meta" for="pES">Spanische Stimme</label>
+          <select id="pES"><option value="es_ES-davefx-medium">Spanien – davefx (männlich)</option><option value="es_ES-sharvard-medium">Spanien – sharvard (männlich)</option><option value="es_ES-carlfm-x_low">Spanien – carlfm (klein, schneller Download)</option><option value="es_MX-claude-high">Mexiko – claude (hohe Qualität)</option><option value="es_MX-ald-medium">Mexiko – ald</option></select>
+          <label class="meta" for="pDE">Deutsche Stimme</label>
+          <select id="pDE"><option value="browser">Browserstimme</option><option value="de_DE-thorsten-medium">thorsten (männlich)</option><option value="de_DE-kerstin-low">kerstin (weiblich)</option><option value="de_DE-eva_k-x_low">eva_k (weiblich, klein)</option></select>
+          <div class="meta" id="pStat" aria-live="polite"></div>
+          <div class="prog" id="pProg" hidden><i style="width:0%"></i></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="pLoad" type="button">Stimme laden</button><button class="btn small ghost" id="pTest" type="button">Probe</button><button class="btn small ghost" id="pDel" type="button">Löschen</button></div>
+        </div>
         <p class="meta" id="mHint" style="margin:0">Tasten: Leertaste = umdrehen · 1–4 = bewerten · S = vorlesen · 5 = „kann ich sicher“ · K = Konjugation. Wörter, die du sicher kannst oder die über 3 Wochen sitzen, werden nicht mehr abgefragt.</p>
         <div class="sync" id="sync"></div>
       </div></div>
@@ -517,9 +528,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿¡?!.,]/g,'').replace(/\s+/g,' ').trim();
 const clean=s=>s.toLowerCase().replace(/[¿¡?!.,]/g,'').replace(/\s+/g,' ').trim();
 
-/* ---------- Stimmausgabe (Browserstimme) ---------- */
-const VKEY='spanisch-voice-v1';
-let vmode='on';try{vmode=localStorage.getItem(VKEY)==='off'?'off':'on'}catch(e){}
+/* ---------- Stimmausgabe: natürliche Piper-Stimme (vits-web, läuft lokal im Browser) oder Browserstimme ---------- */
+const VKEY='spanisch-voice-v1',PKEY='spanisch-piper-v1';
+let vmode='piper';try{const v=localStorage.getItem(VKEY);if(v==='off'||v==='on'||v==='piper')vmode=v}catch(e){}
+let PV={es:'es_ES-davefx-medium',de:'browser'};try{Object.assign(PV,JSON.parse(localStorage.getItem(PKEY)||'{}'))}catch(e){}
+const savePV=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PV))}catch(e){}};
 let vES=null,vDE=null,toastT=null;
 const hasTTS=()=>{try{return 'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'}catch(e){return false}};
 const pickVoice=()=>{try{const v=speechSynthesis.getVoices();
@@ -528,27 +541,70 @@ const pickVoice=()=>{try{const v=speechSynthesis.getVoices();
 if(hasTTS()){try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
 function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3500)}
 const prep=t=>String(t).replace(/[¿¡]/g,'').replace(/\s*\/\s*/g,', ').trim();
+
+/* Piper laden (nur bei Bedarf) */
+const TTS_SRC=['https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm','https://esm.sh/@diffusionstudio/vits-web@1.0.3'];
+let TTS=null,ttsLoading=null,STORED=new Set(),VMETA=null,pErr='';
+function loadTTS(){if(TTS)return Promise.resolve(TTS);if(ttsLoading)return ttsLoading;
+ ttsLoading=(async()=>{let err;for(const u of TTS_SRC){try{TTS=await import(u);break}catch(e){err=e}}
+  if(!TTS){ttsLoading=null;throw err||new Error('Bibliothek nicht ladbar')}
+  try{STORED=new Set(await TTS.stored())}catch(e){}return TTS})();return ttsLoading}
+const pReady=l=>{const v=l==='de'?PV.de:PV.es;return vmode==='piper'&&v&&v!=='browser'&&STORED.has(v)};
+/* Web Audio: einmal per Klick freischalten, dann spielt alles ohne Autoplay-Sperre */
+let actx=null,curSrc=null;
+function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state!=='running')actx.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,true);document.addEventListener('keydown',unlockAudio,true);
+const ACACHE=new Map();
+async function synth(text,voice){const k=voice+'|'+text;if(ACACHE.has(k))return ACACHE.get(k);
+ const p=(async()=>{const t=await loadTTS();const wav=await t.predict({text,voiceId:voice});unlockAudio();
+  return await actx.decodeAudioData(await wav.arrayBuffer())})();
+ ACACHE.set(k,p);p.catch(()=>ACACHE.delete(k));if(ACACHE.size>300)ACACHE.delete(ACACHE.keys().next().value);return p}
+function playBuf(buf,tok){return new Promise(res=>{if(tok!==spTok||!actx)return res();
+ try{const src=actx.createBufferSource();src.buffer=buf;src.connect(actx.destination);curSrc=src;src.onended=()=>{if(curSrc===src)curSrc=null;res()};src.start()}catch(e){res()}})}
+function browserSay(text,l,tok){return new Promise(res=>{if(tok!==spTok||!hasTTS())return res();
+ try{pickVoice();const u=new SpeechSynthesisUtterance(text);u.lang=l==='de'?'de-DE':'es-ES';const v=l==='de'?vDE:vES;if(v)u.voice=v;u.rate=l==='de'?1:.9;
+  let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+  setTimeout(fin,Math.max(4000,text.length*180))}catch(e){res()}})}
+let spTok=0,warned=false;
+function stopSpeech(){spTok++;try{speechSynthesis.cancel()}catch(e){}try{if(curSrc)curSrc.stop()}catch(e){}curSrc=null}
 /* parts: [[text,'es'|'de'], …] – werden nacheinander gesprochen */
-function speak(parts){if(vmode==='off')return;
- if(!hasTTS()){toast('Dieser Browser hat keine Sprachausgabe.');return}
- try{speechSynthesis.cancel();pickVoice();
-  for(const[t,l]of parts){const x=prep(t);if(!x)continue;const u=new SpeechSynthesisUtterance(x);
-   u.lang=l==='de'?'de-DE':'es-ES';const v=l==='de'?vDE:vES;if(v)u.voice=v;u.rate=l==='de'?1:.9;speechSynthesis.speak(u)}
-  if(parts.some(p=>p[1]==='es')&&!vES)toast('Keine spanische Stimme gefunden – in den Geräteeinstellungen unter Sprachausgabe nachinstallieren.')}
- catch(e){toast('Sprachausgabe nicht verfügbar.')}}
+async function speak(parts){if(vmode==='off')return;stopSpeech();const tok=spTok;unlockAudio();
+ const list=parts.map(([t,l])=>[prep(t),l]).filter(x=>x[0]);
+ if(vmode==='piper'&&!pReady('es')&&list.some(x=>x[1]==='es')&&!warned){warned=true;toast('Natürliche Stimme ist noch nicht geladen – im Menü unter „Stimme“ laden. Bis dahin spricht die Browserstimme.');loadTTS().catch(()=>{})}
+ const job=([t,l])=>pReady(l)?synth(t,l==='de'?PV.de:PV.es):null;
+ let next=list.length?job(list[0]):null;
+ for(let i=0;i<list.length;i++){if(tok!==spTok)return;const [t,l]=list[i],cur=next;next=i+1<list.length?job(list[i+1]):null;
+  if(cur){try{await playBuf(await cur,tok);continue}catch(e){if(tok===spTok)toast('Natürliche Stimme fehlgeschlagen – Browserstimme springt ein.')}}
+  if(!hasTTS()){if(tok===spTok)toast('Dieser Browser hat keine Sprachausgabe.');return}
+  await browserSay(t,l,tok)}}
 const say=t=>speak([[t,'es']]);
-/* ---------- Tipp: erster Buchstabe + Unterstriche, jeder weitere Klick deckt einen zufälligen Buchstaben auf ---------- */
-let hintOn=false; /* false = verborgen, sonst Set der zusätzlich aufgedeckten Positionen; gilt nur für die aktuelle Karte bzw. das aktuelle Wort */
-const hintSrc=a=>String(a).split(/\s*\/\s*/)[0].replace(/\s*\([^)]*\)\s*/g,' ').trim();
-function hintHidden(a){const out=[];let first=true;[...hintSrc(a)].forEach((c,i)=>{if(/\p{L}/u.test(c)){if(first)first=false;else if(!(hintOn&&hintOn.has(i)))out.push(i)}else if(c===' ')first=true});return out}
-function hintText(a){const hid=new Set(hintHidden(a));return [...hintSrc(a)].map((c,i)=>hid.has(i)?'_':c===' '?' ':c).join('')}
-function hintCount(a){return [...hintSrc(a)].filter(c=>/\p{L}/u.test(c)).length}
-function hintHTML(a){const left=hintOn?hintHidden(a).length:1;
- return `<div class="hintrow">${hintOn?`<span class="hint2" aria-label="Tipp: ${hintCount(a)} Buchstaben">${esc(hintText(a))}</span><span class="meta">${hintCount(a)} Buchstaben</span>`:''}<button type="button" class="hintbtn" data-hint="${esc(a)}" ${hintOn&&!left?'disabled':''}>${!hintOn?'Tipp zeigen':left?'Noch ein Buchstabe':'Alles aufgedeckt'}</button></div>`}
-function bindHint(root,redraw){root.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{const a=b.dataset.hint;
- if(!hintOn)hintOn=new Set();else{const h=hintHidden(a);if(!h.length)return;hintOn.add(h[Math.floor(Math.random()*h.length)])}redraw()})}
+
+/* Menü: Stimme */
+function fmtMB(b){return b?Math.round(b/1048576)+' MB':''}
+async function voiceSize(id){try{if(!VMETA)VMETA=await (await loadTTS()).voices();const v=VMETA.find(x=>x.key===id);if(!v)return 0;return Object.entries(v.files).filter(([k])=>k.endsWith('.onnx')).reduce((a,[,f])=>a+f.size_bytes,0)}catch(e){return 0}}
+async function drawPiper(msg){$('piper').hidden=vmode!=='piper';if(vmode!=='piper')return;$('pES').value=PV.es;$('pDE').value=PV.de;
+ const st=$('pStat');if(msg){st.textContent=msg;return}
+ st.textContent='Prüfe gespeicherte Stimmen …';
+ try{await loadTTS()}catch(e){st.textContent='Natürliche Stimme ist hier nicht verfügbar (z. B. in der Claude-Vorschau). Auf GitHub Pages funktioniert sie.';$('pLoad').hidden=true;$('pDel').hidden=true;return}
+ const need=[PV.es,PV.de].filter(v=>v&&v!=='browser'),miss=need.filter(v=>!STORED.has(v));
+ $('pLoad').hidden=!miss.length;$('pDel').hidden=!STORED.size;
+ if(!miss.length){st.textContent='Bereit – Stimmen sind auf diesem Gerät gespeichert und funktionieren offline.';return}
+ const sz=(await Promise.all(miss.map(voiceSize))).reduce((a,b)=>a+b,0);
+ st.textContent=`Noch nicht geladen: ${miss.length} Stimme${miss.length>1?'n':''}${sz?` (ca. ${fmtMB(sz)}, einmalig)`:''}.`}
+$('pLoad').onclick=async()=>{const need=[PV.es,PV.de].filter(v=>v&&v!=='browser'&&!STORED.has(v));if(!need.length)return;
+ $('pLoad').disabled=true;$('pProg').hidden=false;const bar=$('pProg').firstElementChild;
+ try{const t=await loadTTS();for(const v of need){await t.download(v,pr=>{if(pr.total){const pc=Math.round(pr.loaded*100/pr.total);bar.style.width=pc+'%';$('pStat').textContent=`Lade ${v} … ${pc} %`}});STORED.add(v)}
+  STORED=new Set(await t.stored());$('pProg').hidden=true;await drawPiper();speak([['Hallo, ich bin deine neue Stimme.','de'],['¡Hola! ¿Qué tal? Vamos a aprender español.','es']])}
+ catch(e){$('pProg').hidden=true;drawPiper('Download fehlgeschlagen: '+(e&&e.message||e)+' – bitte erneut versuchen.')}
+ $('pLoad').disabled=false};
+$('pTest').onclick=()=>speak([['Das ist die deutsche Stimme.','de'],['Esta es la voz española. El gato bebe la leche.','es']]);
+let pDelArm=false;$('pDel').onclick=async()=>{if(!pDelArm){pDelArm=true;$('pDel').textContent='Wirklich löschen?';setTimeout(()=>{pDelArm=false;$('pDel').textContent='Löschen'},4000);return}
+ pDelArm=false;$('pDel').textContent='Löschen';try{const t=await loadTTS();await t.flush();STORED=new Set();ACACHE.clear()}catch(e){}drawPiper()};
+$('pES').onchange=()=>{PV.es=$('pES').value;savePV();ACACHE.clear();drawPiper()};
+$('pDE').onchange=()=>{PV.de=$('pDE').value;savePV();ACACHE.clear();drawPiper()};
 $('voice').value=vmode;
-$('voice').onchange=()=>{vmode=$('voice').value;try{localStorage.setItem(VKEY,vmode)}catch(e){}if(vmode==='on')speak([['Hallo!','de'],['¡Hola!','es']])};
+$('voice').onchange=()=>{vmode=$('voice').value;try{localStorage.setItem(VKEY,vmode)}catch(e){}warned=false;drawPiper();if(vmode==='on')speak([['Hallo!','de'],['¡Hola!','es']])};
+drawPiper();
 
 CATS.unshift('Alle Themen');
 
@@ -625,7 +681,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
   ${hasTr?`<button class="btn ghost" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}</div>
   ${modeSeg}<div style="margin-top:14px"><button class="btn ghost" id="rLearn">Wörter dieses Buchs lernen</button> <button class="btn ghost" id="rWrite">Sätze dieses Buchs schreiben</button></div>`;
   $('rAll').onclick=()=>speak(b.p.flatMap(partsFor));
-  $('rStop').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}};
+  $('rStop').onclick=stopSpeech;
  }else{
   $('bRead').innerHTML=`${head}<div class="card" style="min-height:340px"><div class="page">${wordsHTML(pg[0])}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}<hr>
   <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div>
