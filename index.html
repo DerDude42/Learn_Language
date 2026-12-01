@@ -71,6 +71,13 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.fw{display:flex;gap:6px;align-items:center}.fw input{flex:1;min-width:0}
+.fw .fh{min-width:44px;min-height:40px;padding:4px 8px}
+.fhp{grid-column:2;margin-top:-6px;font:600 17px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.22em;color:var(--blue)}
+:root[data-theme=dark] .fhp{color:#9fb6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fhp{color:#9fb6ff}}
+.fhp:empty{display:none}
+@media(max-width:600px){.fhp{grid-column:2}}
 .tconj{border-top:1.5px dashed var(--line);margin-top:14px;padding-top:12px;text-align:left}
 .tconj h3{margin:0 0 4px;font:700 20px Outfit,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .tconj .conj{margin-top:8px}
@@ -655,6 +662,16 @@ $('pDE').onchange=()=>{PV.de=$('pDE').value;savePV();ACACHE.clear();drawPiper()}
 $('voice').value=vmode;
 $('voice').onchange=()=>{vmode=$('voice').value;try{localStorage.setItem(VKEY,vmode)}catch(e){}warned=false;drawPiper();if(vmode==='on')speak([['Hallo!','de'],['¡Hola!','es']])};
 drawPiper();
+/* ---------- Tipps je Eingabefeld (Konjugation) ---------- */
+const FH=new Map();
+function fhField(id,label){return `<label for="${id}">${label}</label><div class="fw"><input type="text" id="${id}" autocapitalize="off" spellcheck="false" autocomplete="off" style="font-size:18px"><button type="button" class="hintbtn fh" data-fh="${id}" aria-label="Tipp für ${label}">Tipp</button></div><div class="fhp" id="${id}-h"></div>`}
+function fhHidden(a,set){const out=[];let first=true;[...a].forEach((c,i)=>{if(/\p{L}/u.test(c)){if(first)first=false;else if(!set.has(i))out.push(i)}else if(c===' ')first=true});return out}
+function fhDraw(id,a){const set=FH.get(id),b=document.querySelector(`[data-fh="${id}"]`),h=$(id+'-h');if(!b||!h)return;
+ if(!set){h.textContent='';b.textContent='Tipp';b.disabled=false;return}const hid=new Set(fhHidden(a,set));
+ h.textContent=[...a].map((c,i)=>hid.has(i)?'_':c).join('');b.textContent=hid.size?'+1':'✓';b.disabled=!hid.size}
+/* root: Container, ans: Funktion id → Lösung */
+function bindFH(root,ans){root.querySelectorAll('[data-fh]').forEach(b=>{const id=b.dataset.fh;FH.delete(id);fhDraw(id,ans(id));
+ b.onclick=()=>{const a=ans(id);if(!FH.has(id))FH.set(id,new Set());else{const h=fhHidden(a,FH.get(id));if(!h.length)return;FH.get(id).add(h[Math.floor(Math.random()*h.length)])}fhDraw(id,a);$(id).focus()}})}
 /* ---------- Tipp: erster Buchstabe + Unterstriche, jeder weitere Klick deckt einen zufälligen Buchstaben auf ---------- */
 let hintOn=false; /* false = verborgen, sonst Set der zusätzlich aufgedeckten Positionen; gilt nur für die aktuelle Karte bzw. das aktuelle Wort */
 const hintSrc=a=>String(a).split(/\s*\/\s*/)[0].replace(/\s*\([^)]*\)\s*/g,' ').trim();
@@ -855,21 +872,21 @@ const tVerb=w=>{const inf=w?verbInf(w):'';return inf&&(IRR[inf]||END[inf.slice(-
 function startTConj(inf){tPhase='conj';$('tRate').hidden=true;$('tMast').hidden=true;$('tGo').hidden=true;$('tSkip').hidden=true;
  const el=$('tConj');el.hidden=false;
  el.innerHTML=`<h3>Jetzt konjugieren: ${esc(inf)} <button class="say" type="button" id="tcSay" aria-label="Anhören">🔊</button> ${irrTag(inf)}</h3><div class="meta">Präsens – alle sechs Formen</div>
- <div class="conj">${P.map((p,i)=>`<label for="tc${i}">${p}</label><input type="text" id="tc${i}" data-i="${i}" autocapitalize="off" spellcheck="false" autocomplete="off" style="font-size:18px">`).join('')}</div>
+ <div class="conj">${P.map((p,i)=>fhField('tc'+i,p)).join('')}</div>
  <div class="keys" id="tcKeys"></div>
  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="tcGo">Formen prüfen</button><button class="btn ghost" type="button" id="tcSkip">Überspringen</button></div>
  <div class="fb" id="tcFb" aria-live="polite"></div>`;
- el.dataset.inf=inf;keys($('tcKeys'),()=>tcLast);
+ el.dataset.inf=inf;keys($('tcKeys'),()=>tcLast);{const f=conj(inf);bindFH(el,id=>f[+id.slice(2)])}
  el.querySelectorAll('input').forEach(x=>{x.onfocus=()=>tcLast=x;x.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();
-  if(tPhase==='rate'){rateType(tSug);return}const n=$('tc'+(+x.dataset.i+1));if(n&&!n.value)n.focus();else checkTConj()}});
+  if(tPhase==='rate'){rateType(tSug);return}const n=$('tc'+(+x.id.slice(2)+1));if(n&&!n.value)n.focus();else checkTConj()}});
  $('tcGo').onclick=checkTConj;$('tcSay').onclick=()=>say(tPhase==='conj'?inf:conj(inf).join(', '));$('tcSkip').onclick=()=>{$('tcFb').className='fb';$('tcFb').textContent='Konjugation übersprungen.';finishType()};
  tcLast=$('tc0');$('tc0').focus()}
 function checkTConj(){if(tPhase!=='conj')return;const inf=$('tConj').dataset.inf,f=conj(inf);let right=0,acc=0;
  $('tConj').querySelectorAll('.sol').forEach(x=>x.remove());
  f.forEach((s,i)=>{const inp=$('tc'+i),v=inp.value;inp.className='';inp.readOnly=true;
   if(clean(v)===s){inp.classList.add('ok');right++}
-  else if(norm(v)===norm(s)){inp.classList.add('ok');right++;acc++;inp.insertAdjacentHTML('afterend',`<div class="sol">Akzent: ${esc(s)}</div>`)}
-  else{inp.classList.add('bad');inp.insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}</div>`)}});
+  else if(norm(v)===norm(s)){inp.classList.add('ok');right++;acc++;(inp.closest('.fw')||inp).insertAdjacentHTML('afterend',`<div class="sol">Akzent: ${esc(s)}</div>`)}
+  else{inp.classList.add('bad');(inp.closest('.fw')||inp).insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}</div>`)}});
  $('tcFb').className='fb '+(right===6?'ok':'bad');$('tcFb').textContent=right===6?(acc?`Alle sechs richtig – ${acc}× Akzent beachten.`:'¡Perfecto! Alle sechs Formen richtig.'):`${right} von 6 Formen richtig.`;
  $('tcGo').hidden=true;$('tcSkip').hidden=true;
  tSug=Math.min(tSug,right===6?2:right>=4?1:0);speak(f.map((x,i)=>[i===2?x:x,'es']));finishType()}
@@ -1124,15 +1141,15 @@ function drawGram(){const el=$('gram');
 let vv=null,lastIn=null;
 function nextVerb(pick){let n=pick&&VERBS.find(v=>v.es===pick.es);if(!n)do{n=VERBS[Math.floor(Math.random()*VERBS.length)]}while(VERBS.length>1&&n===vv);vv=n;
  $('vInf').textContent=vv.es;$('vDe').innerHTML=esc(vv.de)+' '+(vv.src?`<div class="meta">Aus dem Buch: „${esc(vv.src)}“</div>`:'')+(IRR[vv.es]?irrTag(vv.es):irrTag(vv.es)+` <span class="meta">(-${vv.es.slice(-2)})</span>`);
- $('vGrid').innerHTML=P.map((p,i)=>`<label for="c${i}">${p}</label><input type="text" id="c${i}" autocapitalize="off" spellcheck="false" style="font-size:18px">`).join('');
+ $('vGrid').innerHTML=P.map((p,i)=>fhField('c'+i,p)).join('');{const f=conj(vv.es);bindFH($('vGrid'),id=>f[+id.slice(1)])}
  $('vSel').value=vv.es;$('vTab').hidden=true;$('vTab').innerHTML='';$('vShow').textContent='Konjugation ansehen';
  $('vGrid').querySelectorAll('input').forEach(i=>i.onfocus=()=>lastIn=i);lastIn=$('c0');$('vFb').textContent='';$('vFb').className='fb'}
 $('vForm').onsubmit=e=>{e.preventDefault();const f=conj(vv.es);let right=0,acc=0;
  $('vGrid').querySelectorAll('.sol').forEach(x=>x.remove());
  f.forEach((s,i)=>{const inp=$('c'+i),v=inp.value;inp.className='';
   if(clean(v)===s){inp.classList.add('ok');right++}
-  else if(norm(v)===norm(s)){inp.classList.add('ok');right++;acc++;inp.insertAdjacentHTML('afterend',`<div class="sol">Akzent: ${esc(s)}</div>`)}
-  else{inp.classList.add('bad');inp.insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}${s!==regc(vv.es)[i]?' <span class="irrtag" style="font-size:11px">unregelmäßig</span>':''}</div>`)}});
+  else if(norm(v)===norm(s)){inp.classList.add('ok');right++;acc++;(inp.closest('.fw')||inp).insertAdjacentHTML('afterend',`<div class="sol">Akzent: ${esc(s)}</div>`)}
+  else{inp.classList.add('bad');(inp.closest('.fw')||inp).insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}${s!==regc(vv.es)[i]?' <span class="irrtag" style="font-size:11px">unregelmäßig</span>':''}</div>`)}});
  const fb=$('vFb');fb.className='fb '+(right===6?'ok':'bad');fb.textContent=right===6?(acc?`Alle richtig – ${acc}× Akzent prüfen.`:'¡Perfecto! Alle sechs richtig.'):`${right} von 6 richtig.`};
 $('vNext').onclick=()=>nextVerb();
 function drawVSel(){const base=VERBS.filter(v=>!v.bk),bk=VERBS.filter(v=>v.bk).sort((a,b)=>a.es.localeCompare(b.es,'es'));
