@@ -71,6 +71,15 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.gtopics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.gtc{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:16px "Source Sans 3",sans-serif;min-height:44px}
+.gtc b{font:700 18px Outfit,sans-serif}.gtc:hover{border-color:var(--blue)}
+table.gx{width:100%;border-collapse:collapse;margin:10px 0;background:var(--bg);border-radius:10px;overflow:hidden}
+table.gx th,table.gx td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.gexs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.gopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-top:14px}
+.gopts .btn{font-size:18px}.gopts .gok{background:var(--ok);color:#fff;opacity:1}.gopts .gno{background:var(--bad);color:#fff;opacity:1}
+.gap{color:var(--saf);border-bottom:3px solid var(--saf)}
 .tgl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font:600 15px Outfit,sans-serif}
 .tgl input{width:20px;height:20px;accent-color:var(--blue);margin:0}
 .tgl:has(input:checked){border-color:var(--blue);background:var(--blue2)}
@@ -176,6 +185,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <button class="tab" role="tab" data-v="type" aria-selected="false">Schreiben</button>
     <button class="tab" role="tab" data-v="sent" aria-selected="false">Sätze schreiben</button>
     <button class="tab" role="tab" data-v="verbs" aria-selected="false">Konjugieren</button>
+    <button class="tab" role="tab" data-v="gram" aria-selected="false">Grammatik</button>
     <button class="tab" role="tab" data-v="list" aria-selected="false">Wortliste</button>
   </nav>
 </header>
@@ -270,6 +280,8 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div class="fb" id="vFb" aria-live="polite"></div>
     </div>
   </section>
+
+  <section id="v-gram" hidden><div id="gram"></div></section>
 
   <section id="v-list" hidden>
     <div class="bar"><input type="text" id="q" placeholder="Suchen …" aria-label="Wortliste durchsuchen" style="font-size:16px;max-width:320px"></div>
@@ -935,6 +947,147 @@ $('sBook').onchange=()=>{sNew=0;nextSent()};
 $('sMode').onchange=()=>{try{localStorage.setItem(SMKEY,$('sMode').value)}catch(e){}sNew=0;nextSent()};
 keys($('sKeys'),()=>$('sIn'));
 
+/* ---------- Grammatik ---------- */
+/* Übungen: q mit ___ als Lücke, a = Lösung, o = Auswahl (fehlt o, wird getippt), h = Erklärung, de = Übersetzung */
+const GT=[
+{id:'art',t:'Artikel und Geschlecht',s:'el, la, un, una',
+ x:`<p>Jedes Nomen ist <b>männlich</b> oder <b>weiblich</b>. Faustregel: Endung <b>-o</b> ist meist männlich, Endung <b>-a</b> meist weiblich. Wörter auf <b>-ción</b> und <b>-dad</b> sind weiblich.</p>
+<table class="gx"><tr><th></th><th>männlich</th><th>weiblich</th></tr><tr><td>bestimmt (der/die)</td><td><b>el</b> gato</td><td><b>la</b> casa</td></tr><tr><td>unbestimmt (ein/eine)</td><td><b>un</b> gato</td><td><b>una</b> casa</td></tr></table>
+<p>Ausnahmen merken: <b>el</b> día, <b>el</b> problema, <b>el</b> mapa – aber <b>la</b> mano, <b>la</b> foto. Bei Wörtern auf anderen Buchstaben hilft nur lernen: <b>el</b> árbol, <b>la</b> leche, <b>el</b> coche.</p>`,
+ ex:['el gato','la casa','el día','la mano','la ciudad'],
+ q:[{q:'___ gato',a:'el',o:['el','la'],h:'gato endet auf -o → männlich.',de:'die Katze'},{q:'___ casa',a:'la',o:['el','la'],h:'casa endet auf -a → weiblich.',de:'das Haus'},
+ {q:'___ libro',a:'el',o:['el','la'],h:'-o → männlich.',de:'das Buch'},{q:'___ mesa',a:'la',o:['el','la'],h:'-a → weiblich.',de:'der Tisch'},
+ {q:'___ día',a:'el',o:['el','la'],h:'Ausnahme: día ist männlich, obwohl es auf -a endet.',de:'der Tag'},{q:'___ mano',a:'la',o:['el','la'],h:'Ausnahme: mano ist weiblich.',de:'die Hand'},
+ {q:'___ problema',a:'el',o:['el','la'],h:'Wörter auf -ma aus dem Griechischen sind meist männlich: el problema, el tema.',de:'das Problem'},
+ {q:'___ ciudad',a:'la',o:['el','la'],h:'Endung -dad → immer weiblich.',de:'die Stadt'},{q:'___ estación',a:'la',o:['el','la'],h:'Endung -ción → immer weiblich.',de:'der Bahnhof'},
+ {q:'___ árbol',a:'el',o:['el','la'],h:'árbol ist männlich – muss man lernen.',de:'der Baum'},{q:'___ leche',a:'la',o:['el','la'],h:'leche ist weiblich (im Deutschen auch: die Milch).',de:'die Milch'},
+ {q:'Tengo ___ perro.',a:'un',o:['un','una'],h:'perro ist männlich → un.',de:'Ich habe einen Hund.'},{q:'Ana tiene ___ pelota.',a:'una',o:['un','una'],h:'pelota ist weiblich → una.',de:'Ana hat einen Ball.'}]},
+{id:'plu',t:'Mehrzahl',s:'-s, -es, los, las',
+ x:`<p>Endet ein Wort auf einen <b>Vokal</b>, hängt man <b>-s</b> an. Endet es auf einen <b>Konsonanten</b>, hängt man <b>-es</b> an. Aus <b>-z</b> wird <b>-ces</b>.</p>
+<table class="gx"><tr><th>Einzahl</th><th>Mehrzahl</th></tr><tr><td>el gato</td><td><b>los</b> gato<b>s</b></td></tr><tr><td>la casa</td><td><b>las</b> casa<b>s</b></td></tr><tr><td>el árbol</td><td><b>los</b> árbol<b>es</b></td></tr><tr><td>el pez</td><td><b>los</b> pe<b>ces</b></td></tr></table>
+<p>Der Akzent kann wegfallen oder dazukommen: la estación → las estaci<b>o</b>nes. Die Artikel werden zu <b>los</b> (männlich) und <b>las</b> (weiblich).</p>`,
+ ex:['los gatos','las casas','los árboles','los peces'],
+ q:[{q:'gato → ___',a:'gatos',h:'Vokal am Ende → -s.'},{q:'mesa → ___',a:'mesas',h:'Vokal am Ende → -s.'},{q:'árbol → ___',a:'árboles',h:'Konsonant am Ende → -es.'},
+ {q:'color → ___',a:'colores',h:'Konsonant → -es.'},{q:'ciudad → ___',a:'ciudades',h:'Konsonant → -es.'},{q:'pez → ___',a:'peces',h:'-z wird zu -ces.'},
+ {q:'estación → ___',a:'estaciones',h:'-es anhängen, der Akzent fällt weg.'},{q:'___ casas',a:'las',o:['los','las'],h:'casa ist weiblich → las.'},
+ {q:'___ perros',a:'los',o:['los','las'],h:'perro ist männlich → los.'},{q:'___ gallinas',a:'las',o:['los','las'],h:'gallina ist weiblich → las.'}]},
+{id:'adj',t:'Adjektive anpassen',s:'rojo, roja, rojos, rojas',
+ x:`<p>Adjektive stehen meist <b>nach</b> dem Nomen und passen sich in Geschlecht und Zahl an.</p>
+<table class="gx"><tr><th></th><th>Einzahl</th><th>Mehrzahl</th></tr><tr><td>männlich</td><td>el gato negr<b>o</b></td><td>los gatos negr<b>os</b></td></tr><tr><td>weiblich</td><td>la casa negr<b>a</b></td><td>las casas negr<b>as</b></td></tr></table>
+<p>Adjektive auf <b>-e</b> oder Konsonant haben keine eigene weibliche Form: la pelota verd<b>e</b>, el cielo azu<b>l</b> – in der Mehrzahl: verde<b>s</b>, azul<b>es</b>.</p>`,
+ ex:['el gato negro','la casa blanca','los perros pequeños','las nubes blancas'],
+ q:[{q:'la casa ___ (blanco)',a:'blanca',o:['blanco','blanca','blancos','blancas'],h:'casa: weiblich, Einzahl → blanca.',de:'das weiße Haus'},
+ {q:'los perros ___ (pequeño)',a:'pequeños',o:['pequeño','pequeña','pequeños','pequeñas'],h:'perros: männlich, Mehrzahl → pequeños.',de:'die kleinen Hunde'},
+ {q:'las nubes ___ (blanco)',a:'blancas',o:['blanco','blanca','blancos','blancas'],h:'nubes: weiblich, Mehrzahl → blancas.',de:'die weißen Wolken'},
+ {q:'el gato ___ (negro)',a:'negro',o:['negro','negra','negros','negras'],h:'gato: männlich, Einzahl → negro.',de:'die schwarze Katze'},
+ {q:'la pelota ___ (rojo)',a:'roja',o:['rojo','roja','rojos','rojas'],h:'pelota: weiblich, Einzahl → roja.',de:'der rote Ball'},
+ {q:'la pelota ___ (azul)',a:'azul',o:['azul','azula','azules'],h:'azul endet auf Konsonant → gleiche Form für männlich und weiblich.',de:'der blaue Ball'},
+ {q:'los árboles ___ (verde)',a:'verdes',o:['verde','verdes','verdos'],h:'verde auf -e: nur Einzahl/Mehrzahl → verdes.',de:'die grünen Bäume'},
+ {q:'la casa ___ (grande)',a:'grande',o:['grande','granda','grandes'],h:'grande auf -e bleibt bei weiblich gleich.',de:'das große Haus'}]},
+{id:'ser',t:'ser oder estar',s:'zwei Wörter für „sein“',
+ x:`<p>Spanisch hat zwei Verben für „sein“:</p>
+<table class="gx"><tr><th>ser</th><th>estar</th></tr><tr><td>Wer/was etwas <b>ist</b>: Name, Beruf, Herkunft, Eigenschaft, Tag/Uhrzeit</td><td><b>Wo</b> etwas ist und <b>wie</b> es gerade ist: Ort, Zustand, Gefühl</td></tr>
+<tr><td>Lolo <b>es</b> un gato.<br>El cielo <b>es</b> azul.<br>Hoy <b>es</b> lunes.</td><td>La leche <b>está</b> en la cocina.<br>Lolo <b>está</b> contento.<br>La sopa <b>está</b> caliente.</td></tr></table>
+<p>Formen: ser – soy, eres, es, somos, sois, son · estar – estoy, estás, está, estamos, estáis, están.</p>`,
+ ex:['Lolo es un gato.','La leche está en la cocina.','Ana está contenta.'],
+ q:[{q:'Lolo ___ un gato.',a:'es',o:['es','está'],h:'Was Lolo ist → ser.',de:'Lolo ist eine Katze.'},{q:'La leche ___ en la cocina.',a:'está',o:['es','está'],h:'Ort → estar.',de:'Die Milch ist in der Küche.'},
+ {q:'Ana ___ contenta.',a:'está',o:['es','está'],h:'Gefühl/Zustand → estar.',de:'Ana ist zufrieden.'},{q:'El cielo ___ azul.',a:'es',o:['es','está'],h:'Eigenschaft → ser.',de:'Der Himmel ist blau.'},
+ {q:'Yo ___ cansado.',a:'estoy',o:['soy','estoy'],h:'Zustand → estar (yo estoy).',de:'Ich bin müde.'},{q:'Nosotros ___ de Alemania.',a:'somos',o:['somos','estamos'],h:'Herkunft → ser (nosotros somos).',de:'Wir sind aus Deutschland.'},
+ {q:'¿Dónde ___ el baño?',a:'está',o:['es','está'],h:'Wo? → estar.',de:'Wo ist die Toilette?'},{q:'Mi padre ___ médico.',a:'es',o:['es','está'],h:'Beruf → ser.',de:'Mein Vater ist Arzt.'},
+ {q:'Hoy ___ lunes.',a:'es',o:['es','está'],h:'Tag/Datum → ser.',de:'Heute ist Montag.'},{q:'La sopa ___ caliente.',a:'está',o:['es','está'],h:'Momentaner Zustand → estar.',de:'Die Suppe ist heiß.'}]},
+{id:'pres',t:'Präsens regelmäßig',s:'-ar, -er, -ir',
+ x:`<p>Endung vom Infinitiv abschneiden und die Personen-Endung anhängen:</p>
+<table class="gx"><tr><th></th><th>habl<b>ar</b></th><th>com<b>er</b></th><th>viv<b>ir</b></th></tr>
+<tr><td>yo</td><td>habl<b>o</b></td><td>com<b>o</b></td><td>viv<b>o</b></td></tr><tr><td>tú</td><td>habl<b>as</b></td><td>com<b>es</b></td><td>viv<b>es</b></td></tr>
+<tr><td>él/ella/usted</td><td>habl<b>a</b></td><td>com<b>e</b></td><td>viv<b>e</b></td></tr><tr><td>nosotros</td><td>habl<b>amos</b></td><td>com<b>emos</b></td><td>viv<b>imos</b></td></tr>
+<tr><td>vosotros</td><td>habl<b>áis</b></td><td>com<b>éis</b></td><td>viv<b>ís</b></td></tr><tr><td>ellos/ustedes</td><td>habl<b>an</b></td><td>com<b>en</b></td><td>viv<b>en</b></td></tr></table>
+<p>Das Personalpronomen lässt man meist weg: <b>Hablo</b> español = Ich spreche Spanisch. Mehr Übung im Reiter „Konjugieren“.</p>`,
+ ex:['hablo','comes','vive','trabajamos'],
+ q:[{q:'yo ___ (hablar)',a:'hablo',h:'-ar, yo → -o.'},{q:'tú ___ (comer)',a:'comes',h:'-er, tú → -es.'},{q:'ella ___ (vivir)',a:'vive',h:'-ir, él/ella → -e.'},
+ {q:'nosotros ___ (trabajar)',a:'trabajamos',h:'-ar, nosotros → -amos.'},{q:'vosotros ___ (beber)',a:'bebéis',h:'-er, vosotros → -éis.'},{q:'ellos ___ (escribir)',a:'escriben',h:'-ir, ellos → -en.'},
+ {q:'usted ___ (necesitar)',a:'necesita',h:'usted wie él/ella → -a.'},{q:'yo ___ (aprender)',a:'aprendo',h:'yo → -o.'},{q:'nosotros ___ (abrir)',a:'abrimos',h:'-ir, nosotros → -imos.'},{q:'tú ___ (comprar)',a:'compras',h:'-ar, tú → -as.'}]},
+{id:'neg',t:'Verneinung',s:'no, nunca, nada',
+ x:`<p>Verneint wird mit <b>no direkt vor dem Verb</b>:</p><table class="gx"><tr><td>Lolo bebe leche.</td><td>Lolo <b>no</b> bebe leche.</td></tr></table>
+<p>Doppelte Verneinung ist im Spanischen richtig: <b>No</b> como <b>nada</b> = Ich esse nichts. <b>No</b> bebo <b>nunca</b> café = Ich trinke nie Kaffee. Steht nunca vorne, fällt no weg: <b>Nunca</b> bebo café.</p>`,
+ ex:['Lolo no bebe leche.','No como nada.','Nunca bebo café.'],
+ q:[{q:'Lolo trinkt kein Wasser.',a:'Lolo no bebe agua.',o:['Lolo no bebe agua.','No Lolo bebe agua.','Lolo bebe no agua.'],h:'no steht direkt vor dem Verb.'},
+ {q:'Ich verstehe nicht.',a:'No entiendo.',o:['No entiendo.','Entiendo no.','Yo entiendo no.'],h:'no vor das Verb.'},
+ {q:'Ich esse nichts.',a:'No como nada.',o:['No como nada.','Como nada.','Nada no como.'],h:'Doppelte Verneinung: no … nada.'},
+ {q:'Ana trinkt nie Kaffee.',a:'Ana nunca bebe café.',o:['Ana nunca bebe café.','Ana no nunca bebe café.','Ana bebe café nunca no.'],h:'nunca vor dem Verb → ohne no.'},
+ {q:'Wir haben keinen Hund.',a:'No tenemos perro.',o:['No tenemos perro.','Tenemos no perro.','Nosotros tenemos no perro.'],h:'no vor das Verb; „kein“ braucht keinen Artikel.'},
+ {q:'Teo schläft nicht.',a:'Teo no duerme.',o:['Teo no duerme.','Teo duerme no.','No duerme Teo no.'],h:'no vor das Verb.'}]},
+{id:'fra',t:'Fragen',s:'¿qué?, ¿dónde?, ¿cómo? …',
+ x:`<p>Fragen beginnen mit <b>¿</b> und enden mit <b>?</b>. Fragewörter tragen immer einen Akzent.</p>
+<table class="gx"><tr><td>¿Qué?</td><td>Was?</td><td>¿Dónde?</td><td>Wo?</td></tr><tr><td>¿Quién?</td><td>Wer?</td><td>¿Cuándo?</td><td>Wann?</td></tr><tr><td>¿Cómo?</td><td>Wie?</td><td>¿Cuánto?</td><td>Wie viel?</td></tr><tr><td>¿Por qué?</td><td>Warum?</td><td>¿Cuál?</td><td>Welche(r)?</td></tr></table>
+<p>Ja/Nein-Fragen erkennt man nur an der Satzmelodie: ¿Tienes un perro? = Hast du einen Hund?</p>`,
+ ex:['¿Dónde está la leche?','¿Cómo estás?','¿Qué color te gusta?'],
+ q:[{q:'¿___ estás?',a:'Cómo',o:['Cómo','Dónde','Qué','Quién'],h:'Wie geht es dir? → cómo.',de:'Wie geht es dir?'},{q:'¿___ está la leche?',a:'Dónde',o:['Cómo','Dónde','Cuándo','Qué'],h:'Wo? → dónde.',de:'Wo ist die Milch?'},
+ {q:'¿___ es?',a:'Quién',o:['Quién','Qué','Cuál','Cuánto'],h:'Wer ist das? → quién.',de:'Wer ist das?'},{q:'¿___ cuesta?',a:'Cuánto',o:['Cuánto','Cuándo','Cómo','Qué'],h:'Wie viel kostet es? → cuánto.',de:'Wie viel kostet es?'},
+ {q:'¿___ vienes?',a:'Cuándo',o:['Cuándo','Cuánto','Dónde','Quién'],h:'Wann kommst du? → cuándo.',de:'Wann kommst du?'},{q:'¿___ es eso?',a:'Qué',o:['Qué','Quién','Cómo','Cuál'],h:'Was ist das? → qué.',de:'Was ist das?'},
+ {q:'¿___ lloras?',a:'Por qué',o:['Por qué','Porque','Qué','Cómo'],h:'Warum? → por qué (getrennt, mit Akzent). porque = weil.',de:'Warum weinst du?'},{q:'¿___ color te gusta?',a:'Qué',o:['Qué','Cuánto','Dónde','Quién'],h:'Welche Farbe? vor Nomen meist qué.',de:'Welche Farbe gefällt dir?'}]},
+{id:'gus',t:'gustar',s:'me gusta, me gustan',
+ x:`<p>„Mögen“ heißt wörtlich „gefallen“: <b>Me gusta</b> el café = Mir gefällt der Kaffee. Das Verb richtet sich nach dem, <b>was</b> gefällt:</p>
+<table class="gx"><tr><td>eine Sache / ein Verb</td><td>me <b>gusta</b> el gato · me <b>gusta</b> leer</td></tr><tr><td>mehrere Sachen</td><td>me <b>gustan</b> los gatos</td></tr></table>
+<table class="gx"><tr><td>mir</td><td><b>me</b> gusta</td><td>uns</td><td><b>nos</b> gusta</td></tr><tr><td>dir</td><td><b>te</b> gusta</td><td>euch</td><td><b>os</b> gusta</td></tr><tr><td>ihm/ihr/Ihnen</td><td><b>le</b> gusta</td><td>ihnen</td><td><b>les</b> gusta</td></tr></table>`,
+ ex:['Me gusta el café.','Me gustan los gatos.','A Ana le gusta el rojo.'],
+ q:[{q:'Me ___ el café.',a:'gusta',o:['gusta','gustan'],h:'eine Sache → gusta.',de:'Ich mag Kaffee.'},{q:'Me ___ los gatos.',a:'gustan',o:['gusta','gustan'],h:'mehrere → gustan.',de:'Ich mag Katzen.'},
+ {q:'¿Te ___ el chocolate?',a:'gusta',o:['gusta','gustan'],h:'eine Sache → gusta.',de:'Magst du Schokolade?'},{q:'A Ana le ___ las flores.',a:'gustan',o:['gusta','gustan'],h:'flores = mehrere → gustan.',de:'Ana mag Blumen.'},
+ {q:'Me ___ leer.',a:'gusta',o:['gusta','gustan'],h:'Verb als „Sache“ → gusta.',de:'Ich lese gern.'},{q:'___ gusta la playa. (uns)',a:'Nos',o:['Me','Te','Nos','Le'],h:'uns → nos.',de:'Wir mögen den Strand.'},
+ {q:'___ gustan los perros. (dir)',a:'Te',o:['Me','Te','Le','Nos'],h:'dir → te.',de:'Du magst Hunde.'},{q:'A Teo ___ gusta dormir.',a:'le',o:['me','te','le','les'],h:'ihm (Teo) → le.',de:'Teo schläft gern.'}]},
+{id:'hay',t:'hay oder está',s:'es gibt – ist (Ort)',
+ x:`<p><b>hay</b> = „es gibt“: für etwas Neues, Unbestimmtes, Anzahl. Immer gleiche Form, auch in der Mehrzahl.</p>
+<p><b>está / están</b> = „ist / sind“ (Ort) für etwas Bestimmtes (mit el/la/mi …).</p>
+<table class="gx"><tr><td><b>Hay</b> tres patos en el agua.</td><td>Es gibt drei Enten im Wasser.</td></tr><tr><td>Los patos <b>están</b> en el agua.</td><td>Die Enten sind im Wasser.</td></tr></table>`,
+ ex:['Hay tres patos en el agua.','Los patos están en el agua.'],
+ q:[{q:'___ tres patos en el agua.',a:'Hay',o:['Hay','Está','Están'],h:'Anzahl, unbestimmt → hay.',de:'Es gibt drei Enten im Wasser.'},{q:'La leche ___ en la mesa.',a:'está',o:['hay','está','están'],h:'bestimmt (la leche), Ort → está.',de:'Die Milch ist auf dem Tisch.'},
+ {q:'¿Dónde ___ los niños?',a:'están',o:['hay','está','están'],h:'bestimmt, Mehrzahl → están.',de:'Wo sind die Kinder?'},{q:'En la granja ___ una vaca.',a:'hay',o:['hay','está','están'],h:'una vaca = unbestimmt → hay.',de:'Auf dem Bauernhof gibt es eine Kuh.'},
+ {q:'___ un perro en el jardín.',a:'Hay',o:['Hay','Está','Es'],h:'un perro = unbestimmt → hay.',de:'Im Garten ist ein Hund.'},{q:'El perro ___ en el jardín.',a:'está',o:['hay','está','es'],h:'el perro = bestimmt → está.',de:'Der Hund ist im Garten.'},
+ {q:'¿___ leche?',a:'Hay',o:['Hay','Está','Es'],h:'Gibt es …? → hay.',de:'Gibt es Milch?'}]},
+{id:'pos',t:'Besitz',s:'mi, tu, su, nuestro',
+ x:`<p>Besitzwörter stehen vor dem Nomen und richten sich nach dem <b>Besitz</b> (Einzahl/Mehrzahl):</p>
+<table class="gx"><tr><th></th><th>Einzahl</th><th>Mehrzahl</th></tr><tr><td>mein</td><td>mi</td><td>mis</td></tr><tr><td>dein</td><td>tu</td><td>tus</td></tr><tr><td>sein/ihr/Ihr</td><td>su</td><td>sus</td></tr><tr><td>unser</td><td>nuestro / nuestra</td><td>nuestros / nuestras</td></tr></table>
+<p>Nur <b>nuestro</b> (und vuestro) hat eine weibliche Form: nuestr<b>a</b> casa.</p>`,
+ ex:['mi casa','mis libros','su oso','nuestra casa'],
+ q:[{q:'___ casa (mein)',a:'mi',o:['mi','mis','tu','su'],h:'Einzahl → mi.',de:'mein Haus'},{q:'___ libros (meine)',a:'mis',o:['mi','mis','tus','sus'],h:'Mehrzahl → mis.',de:'meine Bücher'},
+ {q:'___ perro (dein)',a:'tu',o:['tu','tus','mi','su'],h:'dein, Einzahl → tu (ohne Akzent; tú = du).',de:'dein Hund'},{q:'Teo abraza a ___ oso. (seinen)',a:'su',o:['su','sus','tu','mi'],h:'sein, Einzahl → su.',de:'Teo umarmt seinen Bären.'},
+ {q:'___ casa (unser)',a:'nuestra',o:['nuestro','nuestra','nuestros','nuestras'],h:'casa ist weiblich → nuestra.',de:'unser Haus'},{q:'___ amigos (deine)',a:'tus',o:['tu','tus','sus','mis'],h:'Mehrzahl → tus.',de:'deine Freunde'},
+ {q:'___ padres (unsere)',a:'nuestros',o:['nuestro','nuestra','nuestros','nuestras'],h:'padres: männlich, Mehrzahl → nuestros.',de:'unsere Eltern'},{q:'Ana y ___ perro (ihr)',a:'su',o:['su','sus','tu','mi'],h:'ihr, Einzahl → su.',de:'Ana und ihr Hund'}]}];
+const GKEY='spanisch-gram-v1';let GS={};try{GS=JSON.parse(localStorage.getItem(GKEY)||'{}')||{}}catch(e){GS={}}
+const saveGS=()=>{try{localStorage.setItem(GKEY,JSON.stringify(GS))}catch(e){}queueSync()};
+let gTopic=null,gQ=null,gI=0,gRight=0,gDone=false;
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gShuffle=q=>mix(q).map(it=>it.o?{...it,o:mix(it.o)}:it);
+const gFull=(q,a)=>q.replace(/\s*\([^)]*\)\s*$/,'').replace('___',a).replace(/^[^→]+→ /,'');
+function drawGram(){const el=$('gram');
+ if(!gTopic){el.innerHTML=`<div class="gtopics">${GT.map(t=>{const g=GS[t.id];return`<button class="gtc" data-gt="${t.id}"><b>${esc(t.t)}</b><span class="meta">${esc(t.s)}</span>
+  <span class="prog"><i style="width:${g?g.best:0}%"></i></span><span class="meta">${g?`Bestes Ergebnis: ${g.best} %`:'noch nicht geübt'}</span></button>`}).join('')}</div>`;
+  el.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{gTopic=GT.find(t=>t.id===b.dataset.gt);gQ=null;drawGram();window.scrollTo(0,0)});return}
+ const t=gTopic;
+ if(!gQ){el.innerHTML=`<div class="bar"><button class="btn ghost small" id="gBack">← Alle Themen</button></div>
+  <div class="card" style="text-align:left;display:block"><h2 style="margin:4px 0 10px;font:700 26px Outfit,sans-serif">${esc(t.t)}</h2>${t.x}
+  <div class="gexs">${t.ex.map(e=>`<button class="btn ghost small" data-say="${esc(e)}">▶ ${esc(e)}</button>`).join('')}</div>
+  <div style="margin-top:18px"><button class="btn" id="gStart">Übung starten (${t.q.length} Aufgaben)</button>${t.id==='pres'?' <button class="btn ghost" id="gConj">Zum Konjugieren</button>':''}</div></div>`;
+  $('gBack').onclick=()=>{gTopic=null;drawGram()};el.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say));
+  $('gStart').onclick=()=>{gQ=gShuffle(t.q);gI=0;gRight=0;gDone=false;drawGram()};if($('gConj'))$('gConj').onclick=()=>show('verbs');return}
+ if(gI>=gQ.length){const pc=Math.round(gRight*100/gQ.length);const old=GS[t.id]?GS[t.id].best:0;GS[t.id]={best:Math.max(old,pc),last:pc,t:Date.now()};saveGS();
+  el.innerHTML=`<div class="card"><div class="big">${pc>=90?'¡Excelente!':pc>=60?'¡Bien!':'Weiter üben'}</div><p class="empty">${gRight} von ${gQ.length} richtig (${pc} %)${pc>old&&old?' – neuer Bestwert':''}.</p>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="gAgain">Nochmal</button><button class="btn ghost" id="gExp">Erklärung</button><button class="btn ghost" id="gList">Alle Themen</button></div></div>`;
+  $('gAgain').onclick=()=>{gQ=gShuffle(t.q);gI=0;gRight=0;gDone=false;drawGram()};$('gExp').onclick=()=>{gQ=null;drawGram()};$('gList').onclick=()=>{gTopic=null;gQ=null;drawGram()};return}
+ const it=gQ[gI];gDone=false;
+ el.innerHTML=`<div class="bar"><button class="btn ghost small" id="gBack">← ${esc(t.t)}</button><span class="meta">Aufgabe ${gI+1} von ${gQ.length} · ${gRight} richtig</span></div>
+ <div class="card"><div class="meta">${it.de?esc(it.de):'&nbsp;'}</div><div class="big" style="font-size:clamp(24px,5.5vw,36px)">${esc(it.q).replace('___','<span class="gap">___</span>')}</div>
+ ${it.o?`<div class="gopts">${it.o.map(o=>`<button class="btn ghost" data-go="${esc(o)}">${esc(o)}</button>`).join('')}</div>`
+  :`<form id="gForm" autocomplete="off"><input type="text" id="gIn" aria-label="Antwort" autocapitalize="off" spellcheck="false"><div class="keys" id="gKeys"></div><button class="btn" type="submit">Prüfen</button></form>`}
+ <div class="fb" id="gFb" aria-live="polite"></div><div id="gNext"></div></div>`;
+ $('gBack').onclick=()=>{gQ=null;drawGram()};
+ const answer=v=>{if(gDone)return;gDone=true;const ok=clean(v)===clean(it.a),acc=!ok&&norm(v)===norm(it.a);if(ok||acc)gRight++;
+  el.querySelectorAll('[data-go]').forEach(b=>{b.disabled=true;if(b.dataset.go===it.a)b.classList.add('gok');else if(b.dataset.go===v)b.classList.add('gno')});
+  $('gFb').className='fb '+(ok||acc?'ok':'bad');$('gFb').innerHTML=`${ok?'¡Correcto!':acc?'Richtig – Akzent beachten:':'Richtig wäre:'} <b>${esc(it.a)}</b><div class="meta" style="font-size:15px;margin-top:4px">${esc(it.h)}</div>`;
+  $('gNext').innerHTML=`<button class="btn" id="gGo" style="margin-top:12px">${gI+1<gQ.length?'Weiter':'Ergebnis'}</button>`;$('gGo').onclick=()=>{gI++;drawGram()};$('gGo').focus();
+  say(/[.?!]$/.test(it.a)?it.a:gFull(it.q,it.a))};
+ el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>answer(b.dataset.go));
+ if($('gForm')){keys($('gKeys'),()=>$('gIn'));$('gForm').onsubmit=e=>{e.preventDefault();if(gDone){$('gGo')&&$('gGo').click();return}const v=$('gIn').value;if(v.trim())answer(v)};$('gIn').focus()}}
+
 /* ---------- Konjugieren ---------- */
 let vv=null,lastIn=null;
 function nextVerb(pick){let n=pick&&VERBS.find(v=>v.es===pick.es);if(!n)do{n=VERBS[Math.floor(Math.random()*VERBS.length)]}while(VERBS.length>1&&n===vv);vv=n;
@@ -969,17 +1122,17 @@ function drawList(){const q=norm($('q').value),now=Date.now();
  $('tb').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=S[b.dataset.back];if(!s)return;delete s.m;s.i=Math.min(s.i||0,7);s.d=Date.now();save();stats();drawList()});
  $('tb').querySelectorAll('[data-tback]').forEach(b=>b.onclick=()=>{TS[b.dataset.tback]={c:0,m:0,t:Date.now()};saveTS();drawList()})}
 $('q').oninput=drawList;
-$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS,ss:SS});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
-$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}if(d.ss&&typeof d.ss==='object'){SS=d.ss;saveSS()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
+$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS,ss:SS,gr:GS});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
+$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}if(d.ss&&typeof d.ss==='object'){SS=d.ss;saveSS()}if(d.gr&&typeof d.gr==='object'){GS=d.gr;saveGS()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
 let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textContent='Wirklich? Nochmal klicken';setTimeout(()=>{rstArm=false;$('rst').textContent='Alles zurücksetzen'},4000);return}
- S={};TS={};SS={};SY.resetAt=Date.now();saveSY();save();saveTS();saveSS();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
+ S={};TS={};SS={};GS={};SY.resetAt=Date.now();saveSY();save();saveTS();saveSS();saveGS();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
 
 /* ---------- Navigation ---------- */
 let view='cards';
 function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
- ['books','cards','type','sent','verbs','list'].forEach(x=>$('v-'+x).hidden=x!==v);
- $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent';
- if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='list')drawList()}
+ ['books','cards','type','sent','verbs','gram','list'].forEach(x=>$('v-'+x).hidden=x!==v);
+ $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent'||v==='gram';
+ if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='gram')drawGram();if(v==='list')drawList()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{menu(false);show(t.dataset.v)});
 function menu(o){$('mPan').hidden=!o;$('mBtn').setAttribute('aria-expanded',o)}
 $('mBtn').onclick=e=>{e.stopPropagation();menu($('mPan').hidden)};
@@ -1017,8 +1170,11 @@ function merge(R){let up=false;const rs=R.s||{},rb=Array.isArray(R.books)?R.book
  for(const k of new Set([...Object.keys(SS),...Object.keys(rss)])){const l=SS[k],r=rss[k];const w=l&&r?((l.t||0)>=(r.t||0)?l:r):(l||r);
   if((w.t||0)<resetAt)continue;sout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
  for(const k in rss)if(!sout[k])up=true;
- const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS)||JSON.stringify(sout)!==JSON.stringify(SS);
- TS=tout;SS=sout;try{localStorage.setItem(TKEY,JSON.stringify(TS));localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}
+ const rgr=(R.gr&&typeof R.gr==='object')?R.gr:{},gout={};
+ for(const k of new Set([...Object.keys(GS),...Object.keys(rgr)])){const l=GS[k],r=rgr[k];const w=l&&r?((l.t||0)>=(r.t||0)?{...l,best:Math.max(l.best||0,r.best||0)}:{...r,best:Math.max(l.best||0,r.best||0)}):(l||r);
+  if((w.t||0)<resetAt)continue;gout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
+ const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS)||JSON.stringify(sout)!==JSON.stringify(SS)||JSON.stringify(gout)!==JSON.stringify(GS);
+ TS=tout;SS=sout;GS=gout;try{localStorage.setItem(GKEY,JSON.stringify(GS));localStorage.setItem(TKEY,JSON.stringify(TS));localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}
  S=out;MY=books;for(const k in SNAP)delete SNAP[k];for(const k in S)SNAP[k]=ser(S[k]);for(const k in BSNAP)delete BSNAP[k];for(const b of MY)BSNAP[b.t]=bser(b);
  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}
  return{up,changed}}
@@ -1029,7 +1185,7 @@ async function syncNow(){if(!SY.tok)return;if(syBusy){syAgain=true;return}syBusy
    if(f){let c=f.content;if(f.truncated)c=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{R=JSON.parse(c||'{}')}catch(e){R={}}}}
   const{up,changed}=merge(R);
   if(changed){rebuild();stats();if(view==='list')drawList();else if(view==='books')drawBooks();else if(view==='cards'&&!shown)nextCard()}
-  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,ss:SS,resetAt:SY.resetAt,bdel:SY.bdel})}}});
+  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,ss:SS,gr:GS,resetAt:SY.resetAt,bdel:SY.bdel})}}});
   if(!SY.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Spanisch üben – Lernfortschritt',public:false,files:JSON.parse(body).files})});SY.gist=g.id}
   else if(up)await gh('/gists/'+SY.gist,{method:'PATCH',body});
   SY.last=Date.now();SY.err=''}
