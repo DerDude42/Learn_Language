@@ -158,9 +158,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <select id="voice" aria-label="Stimme"><option value="piper">Stimme: natürlich (Piper)</option><option value="on">Stimme: Browser</option><option value="off">Stimme: aus</option></select>
         <div class="piper" id="piper" hidden>
           <label class="meta" for="pES">Spanische Stimme</label>
-          <select id="pES"><option value="es_ES-davefx-medium">Spanien – davefx (männlich)</option><option value="es_ES-sharvard-medium">Spanien – sharvard (männlich)</option><option value="es_ES-carlfm-x_low">Spanien – carlfm (klein, schneller Download)</option><option value="es_MX-claude-high">Mexiko – claude (hohe Qualität)</option><option value="es_MX-ald-medium">Mexiko – ald</option></select>
+          <select id="pES"><option value="es_ES-davefx-medium">Spanien – davefx (männlich)</option><option value="es_ES-sharvard-medium#F">Spanien – sharvard (weiblich)</option><option value="es_ES-sharvard-medium#M">Spanien – sharvard (männlich)</option><option value="es_ES-carlfm-x_low">Spanien – carlfm (männlich, klein)</option><option value="es_MX-claude-high">Mexiko – claude (hohe Qualität)</option><option value="es_MX-ald-medium">Mexiko – ald</option></select>
           <label class="meta" for="pDE">Deutsche Stimme</label>
-          <select id="pDE"><option value="browser">Browserstimme</option><option value="de_DE-thorsten-medium">thorsten (männlich)</option><option value="de_DE-kerstin-low">kerstin (weiblich)</option><option value="de_DE-eva_k-x_low">eva_k (weiblich, klein)</option></select>
+          <select id="pDE"><option value="browser">Browserstimme</option><option value="de_DE-thorsten-medium">thorsten (männlich)</option><option value="de_DE-kerstin-low">kerstin (weiblich)</option><option value="de_DE-ramona-low">ramona (weiblich)</option></select>
           <div class="meta" id="pStat" aria-live="polite"></div>
           <div class="prog" id="pProg" hidden><i style="width:0%"></i></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="pLoad" type="button">Stimme laden</button><button class="btn small ghost" id="pTest" type="button">Probe</button><button class="btn small ghost" id="pDel" type="button">Löschen</button></div>
@@ -533,6 +533,10 @@ const VKEY='spanisch-voice-v1',PKEY='spanisch-piper-v1';
 let vmode='piper';try{const v=localStorage.getItem(VKEY);if(v==='off'||v==='on'||v==='piper')vmode=v}catch(e){}
 let PV={es:'es_ES-davefx-medium',de:'browser'};try{Object.assign(PV,JSON.parse(localStorage.getItem(PKEY)||'{}'))}catch(e){}
 const savePV=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PV))}catch(e){}};
+/* Stimmen-Kennung: Modell, optional #Sprecher (z. B. es_ES-sharvard-medium#F) */
+const vBase=v=>String(v||'').split('#')[0],vSpk=v=>String(v||'').split('#')[1]||null;
+{const okES=['es_ES-davefx-medium','es_ES-sharvard-medium#F','es_ES-sharvard-medium#M','es_ES-carlfm-x_low','es_MX-claude-high','es_MX-ald-medium'],okDE=['browser','de_DE-thorsten-medium','de_DE-kerstin-low','de_DE-ramona-low'];
+ if(PV.es==='es_ES-sharvard-medium')PV.es='es_ES-sharvard-medium#M';if(!okES.includes(PV.es))PV.es='es_ES-davefx-medium';if(!okDE.includes(PV.de))PV.de='browser'}
 let vES=null,vDE=null,toastT=null;
 const hasTTS=()=>{try{return 'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'}catch(e){return false}};
 const pickVoice=()=>{try{const v=speechSynthesis.getVoices();
@@ -553,25 +557,25 @@ let ORT=null,PHON=null,libP=null,VMETA=null;
 const vPath=id=>{const [loc,name,q]=id.split('-');return `${loc.split('_')[0]}/${loc}/${name}/${q}/${id}.onnx`};
 function loadLibs(){if(libP)return libP;libP=(async()=>{const [o,p]=await Promise.all([import(ORT_URL),import(PHON_URL)]);o.env.wasm.wasmPaths=ORT_WASM;ORT=o;PHON=p})();libP.catch(()=>{libP=null});return libP}
 async function voicesMeta(){if(!VMETA)VMETA=await (await fetch(HF+'/voices.json')).json();return VMETA}
-async function voiceSize(id){try{const v=(await voicesMeta())[id];return v?Object.entries(v.files).filter(([k])=>k.endsWith('.onnx')).reduce((a,[,f])=>a+f.size_bytes,0):0}catch(e){return 0}}
+async function voiceSize(id){id=vBase(id);try{const v=(await voicesMeta())[id];return v?Object.entries(v.files).filter(([k])=>k.endsWith('.onnx')).reduce((a,[,f])=>a+f.size_bytes,0):0}catch(e){return 0}}
 const pdir=()=>navigator.storage.getDirectory().then(d=>d.getDirectoryHandle('piper',{create:true}));
 async function pfile(name){try{return await (await (await pdir()).getFileHandle(name)).getFile()}catch(e){return null}}
 /* gespeicherte Stimme prüfen (auch Downloads aus älteren Versionen) */
-async function checkStored(id){if(STORED.has(id))return true;const [f,j]=await Promise.all([pfile(id+'.onnx'),pfile(id+'.onnx.json')]);
+async function checkStored(id){id=vBase(id);if(STORED.has(id))return true;const [f,j]=await Promise.all([pfile(id+'.onnx'),pfile(id+'.onnx.json')]);
  if(!f||!j)return false;const exp=await voiceSize(id);if(exp&&f.size===exp){STORED.add(id);saveStored();return true}return false}
 async function saveTo(name,url,onp){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const total=+(r.headers.get('Content-Length')||0);
  const w=await (await (await pdir()).getFileHandle(name,{create:true})).createWritable();let got=0;const rd=r.body.getReader();
  try{for(;;){const {done,value}=await rd.read();if(done)break;await w.write(value);got+=value.length;onp&&onp(got,total)}await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}}
-async function downloadVoice(id,onp){STORED.delete(id);saveStored();await saveTo(id+'.onnx.json',`${HF}/${vPath(id)}.json`);await saveTo(id+'.onnx',`${HF}/${vPath(id)}`,onp);STORED.add(id);saveStored()}
+async function downloadVoice(id,onp){id=vBase(id);STORED.delete(id);saveStored();await saveTo(id+'.onnx.json',`${HF}/${vPath(id)}.json`);await saveTo(id+'.onnx',`${HF}/${vPath(id)}`,onp);STORED.add(id);saveStored()}
 async function deleteVoices(){try{await (await navigator.storage.getDirectory()).removeEntry('piper',{recursive:true})}catch(e){}STORED=new Set();saveStored();SESS.clear();ACACHE.clear()}
 const SESS=new Map();
-function session(id){if(!SESS.has(id)){const p=(async()=>{await loadLibs();const [f,j]=await Promise.all([pfile(id+'.onnx'),pfile(id+'.onnx.json')]);
+function session(id){id=vBase(id);if(!SESS.has(id)){const p=(async()=>{await loadLibs();const [f,j]=await Promise.all([pfile(id+'.onnx'),pfile(id+'.onnx.json')]);
   if(!f||!j)throw new Error('Stimme nicht gespeichert');return{cfg:JSON.parse(await j.text()),s:await ORT.InferenceSession.create(await f.arrayBuffer())}})();
   SESS.set(id,p);p.catch(()=>SESS.delete(id))}return SESS.get(id)}
 const phonemes=(text,lang)=>new Promise(async(res,rej)=>{try{(await PHON.createPiperPhonemize({print:l=>{try{res(JSON.parse(l).phoneme_ids)}catch(e){rej(e)}},printErr:()=>{},
  locateFile:l=>l.endsWith('.wasm')?PHON_WASM+'.wasm':l.endsWith('.data')?PHON_WASM+'.data':l})).callMain(['-l',lang,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data'])}catch(e){rej(e)}});
 let synthLock=Promise.resolve();
-const pReady=l=>{const v=l==='de'?PV.de:PV.es;return vmode==='piper'&&v&&v!=='browser'&&STORED.has(v)};
+const pReady=l=>{const v=l==='de'?PV.de:PV.es;return vmode==='piper'&&v&&v!=='browser'&&STORED.has(vBase(v))};
 /* Web Audio: einmal per Klick freischalten, dann spielt alles ohne Autoplay-Sperre */
 let actx=null,curSrc=null;
 function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state!=='running')actx.resume()}catch(e){}}
@@ -580,7 +584,7 @@ const ACACHE=new Map();
 function synth(text,voice){const k=voice+'|'+text;if(ACACHE.has(k))return ACACHE.get(k);
  const p=synthLock.then(async()=>{const {cfg,s}=await session(voice);const ids=await phonemes(text,cfg.espeak.voice),i=cfg.inference;
   const o=await s.run({input:new ORT.Tensor('int64',ids,[1,ids.length]),input_lengths:new ORT.Tensor('int64',[ids.length]),scales:new ORT.Tensor('float32',[i.noise_scale,i.length_scale,i.noise_w]),
-   ...(Object.keys(cfg.speaker_id_map||{}).length?{sid:new ORT.Tensor('int64',[0])}:{})});
+   ...(Object.keys(cfg.speaker_id_map||{}).length?{sid:new ORT.Tensor('int64',[cfg.speaker_id_map[vSpk(voice)]??0])}:{})});
   unlockAudio();const d=o.output.data,b=actx.createBuffer(1,d.length,cfg.audio.sample_rate);b.copyToChannel(d instanceof Float32Array?d:Float32Array.from(d),0);return b});
  synthLock=p.catch(()=>{});ACACHE.set(k,p);p.catch(()=>ACACHE.delete(k));if(ACACHE.size>300)ACACHE.delete(ACACHE.keys().next().value);return p}
 /* vorab berechnen, damit Antippen sofort spricht */
@@ -609,14 +613,14 @@ const say=t=>speak([[t,'es']]);
 function fmtMB(b){return b?Math.round(b/1048576)+' MB':''}
 async function drawPiper(msg){$('piper').hidden=vmode!=='piper';if(vmode!=='piper')return;$('pES').value=PV.es;$('pDE').value=PV.de;
  const st=$('pStat');if(msg){st.textContent=msg;return}
- const need=[PV.es,PV.de].filter(v=>v&&v!=='browser');
+ const need=[...new Set([PV.es,PV.de].filter(v=>v&&v!=='browser').map(vBase))];
  if(!('storage' in navigator)||!navigator.storage.getDirectory){st.textContent='Dieser Browser kann keine Stimmen speichern.';$('pLoad').hidden=true;return}
  const ok=await Promise.all(need.map(v=>checkStored(v).catch(()=>false))),miss=need.filter((v,i)=>!ok[i]);
  $('pLoad').hidden=!miss.length;$('pDel').hidden=!STORED.size;
  if(!miss.length){st.textContent='Bereit – Stimmen sind auf diesem Gerät gespeichert und funktionieren offline.';loadLibs().catch(()=>{st.textContent='Stimme gespeichert, aber die Sprach-Engine lädt hier nicht (z. B. in der Claude-Vorschau). Auf GitHub Pages funktioniert sie.'});return}
  const sz=(await Promise.all(miss.map(voiceSize))).reduce((a,b)=>a+b,0);
  st.textContent=`Noch nicht geladen: ${miss.length} Stimme${miss.length>1?'n':''}${sz?` (ca. ${fmtMB(sz)}, einmalig)`:''}.`}
-$('pLoad').onclick=async()=>{const need=[];for(const v of [PV.es,PV.de])if(v&&v!=='browser'&&!(await checkStored(v).catch(()=>false)))need.push(v);if(!need.length)return drawPiper();
+$('pLoad').onclick=async()=>{const need=[];for(const v of new Set([PV.es,PV.de].filter(v=>v&&v!=='browser').map(vBase)))if(!(await checkStored(v).catch(()=>false)))need.push(v);if(!need.length)return drawPiper();
  $('pLoad').disabled=true;$('pProg').hidden=false;const bar=$('pProg').firstElementChild;
  try{await loadLibs();for(const v of need){await downloadVoice(v,(g,t)=>{const pc=t?Math.round(g*100/t):0;bar.style.width=pc+'%';$('pStat').textContent=`Lade ${v} … ${t?pc+' %':fmtMB(g)}`})}
   $('pProg').hidden=true;await drawPiper();speak([['Hallo, ich bin deine neue Stimme.','de'],['¡Hola! ¿Qué tal? Vamos a aprender español.','es']])}
