@@ -121,7 +121,10 @@ table.gx th,table.gx td{padding:8px 10px;border-bottom:1px solid var(--line);tex
 .cj{width:auto;margin:8px auto 0;border-collapse:collapse;background:transparent;font-size:16px}
 .cj td{padding:3px 10px;border-bottom:1px dashed var(--line);text-align:start}
 .cj td:first-child{color:var(--soft);font-size:14px}
-.cj td:last-child{font:600 18px Outfit,sans-serif}
+.cj td.f{font:600 18px Outfit,sans-serif}
+.cj td.sp{padding:2px 0 2px 4px;border-bottom:1px dashed var(--line)}
+.cj .say{width:36px;height:36px;font-size:15px}
+.cjall{margin-top:8px}
 .irr{color:#d9480f}
 :root[data-theme=dark] .irr{color:#ff8a4c}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .irr{color:#ff8a4c}}
@@ -540,8 +543,13 @@ function verbInf(w){if(!w)return'';if(!VFORM.size)for(const v of VERBS){VFORM.se
  const n=infOf(w.note);if(n&&VFORM.get(n)===n)return n;
  return VFORM.get(w.es.toLowerCase().trim())||''}
 const irrTag=inf=>IRR[inf]?'<span class="irrtag">unregelmäßig</span>':'<span class="regtag">regelmäßig</span>';
+/* Pronomen fürs Vorlesen: „yo estoy“, „él está“ … */
+const PRON=P.map(p=>p.split(' / ')[0]);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cjs]');if(b){e.preventDefault();e.stopPropagation();
+ speak(b.dataset.cjs.split('|').map(t=>[t,'es']))}},true);
 function conjTable(inf,hi){const f=conj(inf),rg=regc(inf);hi=(hi||'').toLowerCase();
- return`<table class="cj">${P.map((p,i)=>`<tr${f[i]===hi?' class="hi"':''}><td>${p}</td><td class="${f[i]!==rg[i]?'irr':''}">${esc(f[i])}</td></tr>`).join('')}</table>${IRR[inf]?'<div class="meta" style="margin-top:4px"><span class="irr">Farbig</span> = weicht von der Regel ab</div>':''}`}
+ return`<table class="cj">${P.map((p,i)=>`<tr${f[i]===hi?' class="hi"':''}><td>${p}</td><td class="f ${f[i]!==rg[i]?'irr':''}">${esc(f[i])}</td><td class="sp"><button type="button" class="say" data-cjs="${esc(PRON[i]+' '+f[i])}" aria-label="${esc(PRON[i]+' '+f[i])} anhören">🔊</button></td></tr>`).join('')}</table>
+ <button type="button" class="btn ghost small cjall" data-cjs="${esc(f.map((x,i)=>PRON[i]+' '+x).join('|'))}">🔊 Alle Formen anhören</button>${IRR[inf]?'<div class="meta" style="margin-top:4px"><span class="irr">Farbig</span> = weicht von der Regel ab</div>':''}`}
 
 const KEY='spanisch-srs-v1',DAY=864e5;
 let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
