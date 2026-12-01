@@ -224,7 +224,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <div class="bar" style="justify-content:flex-end;margin-bottom:10px"><label class="tgl"><input type="checkbox" id="tConjOn"> <span>Verben gleich konjugieren</span></label></div>
     <div class="card">
       <div class="meta" id="tMeta"></div>
-      <div class="big" id="tQ"></div>
+      <div class="big"><span id="tQ"></span> <button class="say" type="button" id="tSay" aria-label="Spanisch anhören" hidden>🔊</button></div>
       <div id="tHint"></div>
       <form id="tForm" autocomplete="off">
         <input type="text" id="tIn" aria-label="Deine Antwort" autocapitalize="off" spellcheck="false">
@@ -854,7 +854,7 @@ $('tConjOn').checked=tConjOn;$('tConjOn').onchange=()=>{tConjOn=$('tConjOn').che
 const tVerb=w=>{const inf=w?verbInf(w):'';return inf&&(IRR[inf]||END[inf.slice(-2).replace('í','i')])?inf:''};
 function startTConj(inf){tPhase='conj';$('tRate').hidden=true;$('tMast').hidden=true;$('tGo').hidden=true;$('tSkip').hidden=true;
  const el=$('tConj');el.hidden=false;
- el.innerHTML=`<h3>Jetzt konjugieren: ${esc(inf)} ${irrTag(inf)}</h3><div class="meta">Präsens – alle sechs Formen</div>
+ el.innerHTML=`<h3>Jetzt konjugieren: ${esc(inf)} <button class="say" type="button" id="tcSay" aria-label="Anhören">🔊</button> ${irrTag(inf)}</h3><div class="meta">Präsens – alle sechs Formen</div>
  <div class="conj">${P.map((p,i)=>`<label for="tc${i}">${p}</label><input type="text" id="tc${i}" data-i="${i}" autocapitalize="off" spellcheck="false" autocomplete="off" style="font-size:18px">`).join('')}</div>
  <div class="keys" id="tcKeys"></div>
  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="tcGo">Formen prüfen</button><button class="btn ghost" type="button" id="tcSkip">Überspringen</button></div>
@@ -862,7 +862,7 @@ function startTConj(inf){tPhase='conj';$('tRate').hidden=true;$('tMast').hidden=
  el.dataset.inf=inf;keys($('tcKeys'),()=>tcLast);
  el.querySelectorAll('input').forEach(x=>{x.onfocus=()=>tcLast=x;x.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();
   if(tPhase==='rate'){rateType(tSug);return}const n=$('tc'+(+x.dataset.i+1));if(n&&!n.value)n.focus();else checkTConj()}});
- $('tcGo').onclick=checkTConj;$('tcSkip').onclick=()=>{$('tcFb').className='fb';$('tcFb').textContent='Konjugation übersprungen.';finishType()};
+ $('tcGo').onclick=checkTConj;$('tcSay').onclick=()=>say(tPhase==='conj'?inf:conj(inf).join(', '));$('tcSkip').onclick=()=>{$('tcFb').className='fb';$('tcFb').textContent='Konjugation übersprungen.';finishType()};
  tcLast=$('tc0');$('tc0').focus()}
 function checkTConj(){if(tPhase!=='conj')return;const inf=$('tConj').dataset.inf,f=conj(inf);let right=0,acc=0;
  $('tConj').querySelectorAll('.sol').forEach(x=>x.remove());
@@ -885,13 +885,13 @@ function nextType(){const now=Date.now(),p=pool().filter(w=>!typeMastered(w.id))
  const fresh=p.filter(w=>!tSched(w.id)),fk=fresh.filter(w=>S[w.id]),fsrc=fk.length?fk:fresh;
  $('tRate').hidden=true;$('tMast').hidden=true;$('tConj').hidden=true;$('tConj').innerHTML='';tPhase='word';$('tIn').value='';$('tFb').className='fb';$('tFb').textContent='';
  if(due.length)tw=due[0];else if(fsrc.length&&tNew<NEW_PER_ROUND)tw=fsrc[Math.floor(Math.random()*fsrc.length)];
- else{tw=null;tDone=false;$('tHint').innerHTML='';$('tKeys').hidden=true;$('tGo').hidden=true;$('tSkip').hidden=true;$('tIn').hidden=true;
+ else{tw=null;tDone=false;$('tSay').hidden=true;$('tHint').innerHTML='';$('tKeys').hidden=true;$('tGo').hidden=true;$('tSkip').hidden=true;$('tIn').hidden=true;
   const next=p.filter(w=>tSched(w.id)).map(w=>TS[w.id].d).sort((a,b)=>a-b)[0];
   $('tQ').textContent=p.length?'¡Muy bien!':'¡Lo sabes todo!';
   $('tMeta').textContent=p.length?`Beim Schreiben ist gerade nichts fällig${next?` – nächstes Wort in ${fmt(next-now)}`:''}`:'Alle Wörter dieses Themas beim Schreiben beherrscht';
   if(fresh.length)$('tFb').innerHTML=`<button class="btn" type="button" id="tMore">10 weitere neue Wörter</button>`;
   if($('tMore'))$('tMore').onclick=()=>{tNew=0;nextType()};return}
- $('tGo').hidden=false;$('tSkip').hidden=false;$('tIn').hidden=false;tDone=false;hintOn=false;
+ $('tGo').hidden=false;$('tSkip').hidden=false;$('tIn').hidden=false;tDone=false;hintOn=false;$('tSay').hidden=$('dir').value==='de';
  const de=$('dir').value==='de';$('tQ').textContent=de?tw.de:tw.es;drawTHint();
  $('tMeta').textContent=`${tw.c} · ${tSched(tw.id)?'Wiederholung':'neu'} · ${de?'auf Spanisch':'auf Deutsch'} · Serie: ${streak}`;
  $('tGo').textContent='Prüfen';$('tKeys').hidden=!de;
@@ -911,9 +911,10 @@ function checkType(e){e.preventDefault();if(!tw)return;if(tPhase==='conj'){check
  tDone=true;tOk=ok;tSug=ok?2:0;
  if(ok){streak++;fb.className='fb ok';fb.innerHTML=`${warn?esc(warn):'¡Correcto! '}<b>${esc(sol)}</b>`}
  else{streak=0;fb.className='fb bad';fb.innerHTML=`Richtig wäre: <b>${esc(sol)}</b>`}
- say(tw.es);const inf=tConjOn?tVerb(tw):'';if(inf)startTConj(inf);else{tPhase='rate';showTRate()}}
+ $('tSay').hidden=false;say(tw.es);const inf=tConjOn?tVerb(tw):'';if(inf)startTConj(inf);else{tPhase='rate';showTRate()}}
 $('tForm').onsubmit=checkType;
-$('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;tOk=false;tSug=0;$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;say(tw.es);const inf=tConjOn?tVerb(tw):'';if(inf)startTConj(inf);else{tPhase='rate';showTRate()}};
+$('tSay').onclick=()=>{if(tw)say(tw.es)};
+$('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;tOk=false;tSug=0;$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;$('tSay').hidden=false;say(tw.es);const inf=tConjOn?tVerb(tw):'';if(inf)startTConj(inf);else{tPhase='rate';showTRate()}};
 $('tIn').addEventListener('keydown',e=>{if(tDone&&tPhase==='rate'&&/^[1-4]$/.test(e.key)){e.preventDefault();rateType(+e.key-1)}});
 keys($('tKeys'),()=>$('tIn'));
 $('tMast').onclick=()=>{if(!tw)return;TS[tw.id]={...(TS[tw.id]||{}),m:1,t:Date.now()};saveTS();toast('„'+tw.es+'“ kommt beim Schreiben nicht mehr dran.');nextType()};
