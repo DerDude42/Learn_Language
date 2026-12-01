@@ -572,8 +572,12 @@ const SESS=new Map();
 function session(id){id=vBase(id);if(!SESS.has(id)){const p=(async()=>{await loadLibs();const [f,j]=await Promise.all([pfile(id+'.onnx'),pfile(id+'.onnx.json')]);
   if(!f||!j)throw new Error('Stimme nicht gespeichert');return{cfg:JSON.parse(await j.text()),s:await ORT.InferenceSession.create(await f.arrayBuffer())}})();
   SESS.set(id,p);p.catch(()=>SESS.delete(id))}return SESS.get(id)}
-const phonemes=(text,lang)=>new Promise(async(res,rej)=>{try{(await PHON.createPiperPhonemize({print:l=>{try{res(JSON.parse(l).phoneme_ids)}catch(e){rej(e)}},printErr:()=>{},
+const phonemes=(text,lang)=>new Promise(async(res,rej)=>{try{(await PHON.createPiperPhonemize({print:l=>{try{res(JSON.parse(l))}catch(e){rej(e)}},printErr:()=>{},
  locateFile:l=>l.endsWith('.wasm')?PHON_WASM+'.wasm':l.endsWith('.data')?PHON_WASM+'.data':l})).callMain(['-l',lang,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data'])}catch(e){rej(e)}});
+/* Laute über die Lauttabelle des jeweiligen Modells in Nummern übersetzen (ältere Modelle kennen nicht alle Laute) */
+function toIds(j,cfg){const M=cfg.phoneme_id_map;if(!M||!Array.isArray(j.phonemes))return j.phoneme_ids;
+ const ps=[];for(const p of j.phonemes.flat()){if(/^\p{M}+$/u.test(p)&&ps.length){const c=(ps[ps.length-1]+p).normalize('NFC');if(M[c]){ps[ps.length-1]=c;continue}}ps.push(p)}
+ const pad=(M['_']||[0])[0],ids=[...(M['^']||[1]),pad];for(const p of ps)if(M[p])ids.push(...M[p],pad);ids.push(...(M['$']||[2]));return ids}
 let synthLock=Promise.resolve();
 const pReady=l=>{const v=l==='de'?PV.de:PV.es;return vmode==='piper'&&v&&v!=='browser'&&STORED.has(vBase(v))};
 /* Web Audio: einmal per Klick freischalten, dann spielt alles ohne Autoplay-Sperre */
@@ -582,7 +586,7 @@ function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitA
 document.addEventListener('pointerdown',unlockAudio,true);document.addEventListener('keydown',unlockAudio,true);
 const ACACHE=new Map();
 function synth(text,voice){const k=voice+'|'+text;if(ACACHE.has(k))return ACACHE.get(k);
- const p=synthLock.then(async()=>{const {cfg,s}=await session(voice);const ids=await phonemes(text,cfg.espeak.voice),i=cfg.inference;
+ const p=synthLock.then(async()=>{const {cfg,s}=await session(voice);const ids=toIds(await phonemes(text,cfg.espeak.voice),cfg),i=cfg.inference;
   const o=await s.run({input:new ORT.Tensor('int64',ids,[1,ids.length]),input_lengths:new ORT.Tensor('int64',[ids.length]),scales:new ORT.Tensor('float32',[i.noise_scale,i.length_scale,i.noise_w]),
    ...(Object.keys(cfg.speaker_id_map||{}).length?{sid:new ORT.Tensor('int64',[cfg.speaker_id_map[vSpk(voice)]??0])}:{})});
   unlockAudio();const d=o.output.data,b=actx.createBuffer(1,d.length,cfg.audio.sample_rate);b.copyToChannel(d instanceof Float32Array?d:Float32Array.from(d),0);return b});
