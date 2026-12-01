@@ -71,6 +71,9 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.tconj{border-top:1.5px dashed var(--line);margin-top:14px;padding-top:12px;text-align:left}
+.tconj h3{margin:0 0 4px;font:700 20px Outfit,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tconj .conj{margin-top:8px}
 .gtopics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .gtc{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:16px "Source Sans 3",sans-serif;min-height:44px}
 .gtc b{font:700 18px Outfit,sans-serif}.gtc:hover{border-color:var(--blue)}
@@ -218,6 +221,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 
   <section id="v-type" hidden>
+    <div class="bar" style="justify-content:flex-end;margin-bottom:10px"><label class="tgl"><input type="checkbox" id="tConjOn"> <span>Verben gleich konjugieren</span></label></div>
     <div class="card">
       <div class="meta" id="tMeta"></div>
       <div class="big" id="tQ"></div>
@@ -232,6 +236,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         </div>
       </form>
       <div class="fb" id="tFb" aria-live="polite"></div>
+      <div class="tconj" id="tConj" hidden></div>
       <div class="rate" id="tRate" hidden></div>
     </div>
     <p class="hint">Akzente fehlen? Wird als richtig gewertet, aber angemerkt. Nomen mit Artikel (el/la) eingeben. Nach dem Prüfen bewertest du wie bei den Karteikarten (Nochmal / Schwer / Gut / Leicht, Tasten 1–4, Enter = Vorschlag). Beim Schreiben gilt ein eigener Wiederholungsplan, unabhängig von den Karteikarten; ab 3 Wochen Abstand oder mit „Kann ich sicher“ ist ein Wort beherrscht.</p>
@@ -842,7 +847,33 @@ function master(){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]={...(
 const CH=['á','é','í','ó','ú','ñ','ü','¿','¡'];
 function keys(el,target){el.innerHTML=CH.map(c=>`<button type="button" aria-label="${c} einfügen">${c}</button>`).join('');
  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=target();if(!t)return;const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+b.textContent+t.value.slice(t.selectionEnd??p);t.focus();t.setSelectionRange(p+1,p+1)})}
-let tw=null,tDone=false,streak=0,tOk=false,tNew=0;
+let tw=null,tDone=false,streak=0,tOk=false,tNew=0,tPhase='word',tSug=0,tcLast=null;
+/* Verben beim Schreiben gleich konjugieren (Schalter wird gemerkt) */
+const TCKEY='spanisch-typeconj-v1';let tConjOn=true;try{tConjOn=localStorage.getItem(TCKEY)!=='0'}catch(e){}
+$('tConjOn').checked=tConjOn;$('tConjOn').onchange=()=>{tConjOn=$('tConjOn').checked;try{localStorage.setItem(TCKEY,tConjOn?'1':'0')}catch(e){}};
+const tVerb=w=>{const inf=w?verbInf(w):'';return inf&&(IRR[inf]||END[inf.slice(-2).replace('í','i')])?inf:''};
+function startTConj(inf){tPhase='conj';$('tRate').hidden=true;$('tMast').hidden=true;$('tGo').hidden=true;$('tSkip').hidden=true;
+ const el=$('tConj');el.hidden=false;
+ el.innerHTML=`<h3>Jetzt konjugieren: ${esc(inf)} ${irrTag(inf)}</h3><div class="meta">Präsens – alle sechs Formen</div>
+ <div class="conj">${P.map((p,i)=>`<label for="tc${i}">${p}</label><input type="text" id="tc${i}" data-i="${i}" autocapitalize="off" spellcheck="false" autocomplete="off" style="font-size:18px">`).join('')}</div>
+ <div class="keys" id="tcKeys"></div>
+ <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="tcGo">Formen prüfen</button><button class="btn ghost" type="button" id="tcSkip">Überspringen</button></div>
+ <div class="fb" id="tcFb" aria-live="polite"></div>`;
+ el.dataset.inf=inf;keys($('tcKeys'),()=>tcLast);
+ el.querySelectorAll('input').forEach(x=>{x.onfocus=()=>tcLast=x;x.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();
+  if(tPhase==='rate'){rateType(tSug);return}const n=$('tc'+(+x.dataset.i+1));if(n&&!n.value)n.focus();else checkTConj()}});
+ $('tcGo').onclick=checkTConj;$('tcSkip').onclick=()=>{$('tcFb').className='fb';$('tcFb').textContent='Konjugation übersprungen.';finishType()};
+ tcLast=$('tc0');$('tc0').focus()}
+function checkTConj(){if(tPhase!=='conj')return;const inf=$('tConj').dataset.inf,f=conj(inf);let right=0,acc=0;
+ $('tConj').querySelectorAll('.sol').forEach(x=>x.remove());
+ f.forEach((s,i)=>{const inp=$('tc'+i),v=inp.value;inp.className='';inp.readOnly=true;
+  if(clean(v)===s){inp.classList.add('ok');right++}
+  else if(norm(v)===norm(s)){inp.classList.add('ok');right++;acc++;inp.insertAdjacentHTML('afterend',`<div class="sol">Akzent: ${esc(s)}</div>`)}
+  else{inp.classList.add('bad');inp.insertAdjacentHTML('afterend',`<div class="sol">→ ${esc(s)}</div>`)}});
+ $('tcFb').className='fb '+(right===6?'ok':'bad');$('tcFb').textContent=right===6?(acc?`Alle sechs richtig – ${acc}× Akzent beachten.`:'¡Perfecto! Alle sechs Formen richtig.'):`${right} von 6 Formen richtig.`;
+ $('tcGo').hidden=true;$('tcSkip').hidden=true;
+ tSug=Math.min(tSug,right===6?2:right>=4?1:0);speak(f.map((x,i)=>[i===2?x:x,'es']));finishType()}
+function finishType(){tPhase='rate';$('tGo').hidden=false;showTRate()}
 /* Eigener Lernstand fürs Schreiben – gleiche Wiederholungslogik wie die Karteikarten (i, e, n, d), m = „kann ich sicher“; c = alter Stand (immer richtig seit) */
 const TKEY='spanisch-type-v1';let TS={};try{TS=JSON.parse(localStorage.getItem(TKEY)||'{}')||{}}catch(e){TS={}}
 const saveTS=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TS))}catch(e){}queueSync()};
@@ -852,7 +883,7 @@ const tBase=id=>({i:0,e:2.5,n:0,...(TS[id]||{})});
 function nextType(){const now=Date.now(),p=pool().filter(w=>!typeMastered(w.id));
  const due=p.filter(w=>tSched(w.id)&&TS[w.id].d<=now).sort((a,b)=>TS[a.id].d-TS[b.id].d);
  const fresh=p.filter(w=>!tSched(w.id)),fk=fresh.filter(w=>S[w.id]),fsrc=fk.length?fk:fresh;
- $('tRate').hidden=true;$('tMast').hidden=true;$('tIn').value='';$('tFb').className='fb';$('tFb').textContent='';
+ $('tRate').hidden=true;$('tMast').hidden=true;$('tConj').hidden=true;$('tConj').innerHTML='';tPhase='word';$('tIn').value='';$('tFb').className='fb';$('tFb').textContent='';
  if(due.length)tw=due[0];else if(fsrc.length&&tNew<NEW_PER_ROUND)tw=fsrc[Math.floor(Math.random()*fsrc.length)];
  else{tw=null;tDone=false;$('tHint').innerHTML='';$('tKeys').hidden=true;$('tGo').hidden=true;$('tSkip').hidden=true;$('tIn').hidden=true;
   const next=p.filter(w=>tSched(w.id)).map(w=>TS[w.id].d).sort((a,b)=>a-b)[0];
@@ -869,21 +900,21 @@ function drawTHint(){const h=$('tHint');if(!tw){h.innerHTML='';return}h.innerHTM
 function showTRate(){const b=tBase(tw.id),now=Date.now();
  $('tRate').innerHTML=['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button type="button" class="btn r${r}" data-tr="${r}">${l}<small>${fmt(plan(b,r).d-now)}</small></button>`).join('');
  $('tRate').querySelectorAll('[data-tr]').forEach(x=>x.onclick=()=>rateType(+x.dataset.tr));
- $('tRate').hidden=false;$('tMast').hidden=false;$('tGo').textContent=tOk?'Weiter (Gut)':'Weiter (Nochmal)'}
-function rateType(r){if(!tw||!tDone)return;if(!tSched(tw.id))tNew++;const n=plan(tBase(tw.id),r);delete n.c;n.t=Date.now();TS[tw.id]=n;saveTS();nextType()}
-function checkType(e){e.preventDefault();if(!tw)return;if(tDone){rateType(tOk?2:0);return}
+ $('tRate').hidden=false;$('tMast').hidden=false;$('tGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][tSug]+')'}
+function rateType(r){if(!tw||!tDone||tPhase==='conj')return;if(!tSched(tw.id))tNew++;const n=plan(tBase(tw.id),r);delete n.c;n.t=Date.now();TS[tw.id]=n;saveTS();nextType()}
+function checkType(e){e.preventDefault();if(!tw)return;if(tPhase==='conj'){checkTConj();return}if(tDone){rateType(tSug);return}
  const de=$('dir').value==='de',v=$('tIn').value;if(!v.trim())return;
  const sol=de?tw.es:tw.de,opts=sol.split(/\s*\/\s*|\s*\(.*?\)\s*/).filter(Boolean).concat(sol);
  const fb=$('tFb');let ok=false,warn='';
  for(const o of opts){if(clean(o)===clean(v)){ok=true;warn='';break}if(norm(o)===norm(v)){ok=true;warn='Akzent beachten: '}}
  if(!ok&&!de&&opts.some(o=>norm(o).includes(norm(v))&&norm(v).length>3))ok=true;
- tDone=true;tOk=ok;
+ tDone=true;tOk=ok;tSug=ok?2:0;
  if(ok){streak++;fb.className='fb ok';fb.innerHTML=`${warn?esc(warn):'¡Correcto! '}<b>${esc(sol)}</b>`}
  else{streak=0;fb.className='fb bad';fb.innerHTML=`Richtig wäre: <b>${esc(sol)}</b>`}
- showTRate();say(tw.es)}
+ say(tw.es);const inf=tConjOn?tVerb(tw):'';if(inf)startTConj(inf);else{tPhase='rate';showTRate()}}
 $('tForm').onsubmit=checkType;
-$('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;tOk=false;$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;showTRate();say(tw.es)};
-$('tIn').addEventListener('keydown',e=>{if(tDone&&/^[1-4]$/.test(e.key)){e.preventDefault();rateType(+e.key-1)}});
+$('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;tOk=false;tSug=0;$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;say(tw.es);const inf=tConjOn?tVerb(tw):'';if(inf)startTConj(inf);else{tPhase='rate';showTRate()}};
+$('tIn').addEventListener('keydown',e=>{if(tDone&&tPhase==='rate'&&/^[1-4]$/.test(e.key)){e.preventDefault();rateType(+e.key-1)}});
 keys($('tKeys'),()=>$('tIn'));
 $('tMast').onclick=()=>{if(!tw)return;TS[tw.id]={...(TS[tw.id]||{}),m:1,t:Date.now()};saveTS();toast('„'+tw.es+'“ kommt beim Schreiben nicht mehr dran.');nextType()};
 
