@@ -71,6 +71,7 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.rate .locked{filter:grayscale(1);opacity:.35}
 .fw{display:flex;gap:6px;align-items:center}.fw input{flex:1;min-width:0}
 .fw .fh{min-width:44px;min-height:40px;padding:4px 8px}
 .fhp{grid-column:2;margin-top:-6px;font:600 17px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.22em;color:var(--blue)}
@@ -817,6 +818,14 @@ function nextCard(){const now=Date.now(),p=pool();
  if(due.length)cur=due[0];else if(fresh.length&&newSeen<NEW_PER_ROUND)cur=fresh[0];else cur=null;
  shown=false;hintOn=false;cjOpen=false;drawCard()}
 function fmt(ms){const m=ms/6e4;if(m<60)return Math.max(1,Math.round(m))+' Min';if(m<1440)return Math.round(m/60)+' Std';const d=m/1440;return d<30?Math.round(d)+' T':Math.round(d/30)+' Mon'}
+/* Stufen: 0 = nur Nochmal, 1 = +Schwer, 2 = +Gut, 3 = +Leicht, 4 = +Kann ich sicher.
+   Jede Bewertung schaltet die nächste Stufe frei. Ältere Einträge ohne Stufe: nach Anzahl der Wiederholungen. */
+const lvOf=s=>s?(s.lv!=null?s.lv:Math.min(3,s.n||0)):0;
+const lvNext=(s,r)=>Math.max(lvOf(s),Math.min(4,r+1));
+function rateBtns(s,attr){const lv=lvOf(s),now=Date.now();return ['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>r<=lv
+ ?`<button type="button" class="btn r${r}" ${attr}="${r}">${l}<small>${fmt(plan(s,r).d-now)}</small></button>`
+ :`<button type="button" class="btn r${r} locked" disabled title="Wird freigeschaltet, sobald du „${['Nochmal','Schwer','Gut'][r-1]}“ gewählt hast">${l}<small>gesperrt</small></button>`).join('')}
+const mastLabel=s=>lvOf(s)>=4?'':' – erst nach „Leicht“';
 function plan(s,r){s=s?{...s}:{i:0,e:2.5,n:0};const now=Date.now();
  if(r===0){s.i=0;s.e=Math.max(1.3,s.e-.2);s.d=now+6e4}
  else if(r===1){s.i=s.i?Math.max(1,s.i*1.2):0;s.e=Math.max(1.3,s.e-.15);s.d=s.i?now+s.i*DAY:now+6e5}
@@ -849,16 +858,16 @@ let cjLast=null;function drawCard(){const fc=$('fc'),same=cjLast===cur&&shown&&c
   ${FORMS.has(cur.es)?`<div class="meta" style="margin-top:6px">Im Buch als: ${FORMS.get(cur.es).map(x=>'„'+esc(x)+'“').join(', ')}</div>`:''}
   ${cur.ex?`<div class="meta" style="margin-top:8px">Im Buch: „${esc(cur.ex)}“</div>`:''}
   ${vb?`<div class="cjrow"><button class="btn ghost small" id="cjT" aria-expanded="${cjOpen}">${cjOpen?'Konjugation ▴':'Konjugation ▾'}</button><button class="btn ghost small" id="cjGo">${vb===cur.es?'Konjugieren üben':esc(vb)+' üben'} →</button></div>${cjOpen?conjTable(vb,cur.es):''}`:''}
-  <div class="rate">${['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button class="btn r${r}" data-r="${r}">${l}<small>${fmt(plan(s,r).d-Date.now())}</small></button>`).join('')}</div>
-  <button class="btn ghost small" id="mast" style="margin:12px auto 0">Kann ich sicher – nicht mehr zeigen (5)</button>`
+  <div class="rate">${rateBtns(s,'data-r')}</div>
+  <button class="btn ghost small" id="mast" style="margin:12px auto 0" ${lvOf(s)>=4?'':'disabled'}>Kann ich sicher – nicht mehr zeigen (5)${mastLabel(s)}</button>`
   :`<div style="margin-top:12px"><button class="btn" id="show">Umdrehen</button></div>`}`;
  const sp=$('sp');if(sp)sp.onclick=()=>say(cur.es);if(!shown)prewarm(cur.es);bindHint(fc,drawCard);
  if(!shown){$('show').onclick=flip;if(!de)say(cur.es)}
  else{fc.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>rate(+b.dataset.r));$('mast').onclick=master;
   if($('cjT')){$('cjT').onclick=()=>{cjOpen=!cjOpen;drawCard()};$('cjGo').onclick=()=>{nextVerb({es:verbInf(cur)});show('verbs');window.scrollTo(0,0)}}}}
 function flip(){if(!cur||shown)return;shown=true;drawCard();if($('dir').value==='de')say(cur.es)}
-function rate(r){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]=plan(S[cur.id],r);save();stats();nextCard()}
-function master(){if(!cur||!shown)return;if(!S[cur.id])newSeen++;S[cur.id]={...(S[cur.id]||{i:0,e:2.5,n:0}),m:1,d:Date.now()};save();stats();toast('„'+cur.es+'“ wird nicht mehr abgefragt.');nextCard()}
+function rate(r){if(!cur||!shown||r>lvOf(S[cur.id]))return;if(!S[cur.id])newSeen++;const o=S[cur.id];S[cur.id]={...plan(o,r),lv:lvNext(o,r)};save();stats();nextCard()}
+function master(){if(!cur||!shown||lvOf(S[cur.id])<4)return;if(!S[cur.id])newSeen++;S[cur.id]={...(S[cur.id]||{i:0,e:2.5,n:0}),m:1,d:Date.now()};save();stats();toast('„'+cur.es+'“ wird nicht mehr abgefragt.');nextCard()}
 
 /* ---------- Schreiben ---------- */
 const CH=['á','é','í','ó','ú','ñ','ü','¿','¡'];
@@ -915,10 +924,10 @@ function nextType(){const now=Date.now(),p=pool().filter(w=>!typeMastered(w.id))
  if(!de)say(tw.es);else prewarm(tw.es);$('tIn').focus()}
 function drawTHint(){const h=$('tHint');if(!tw){h.innerHTML='';return}h.innerHTML=hintHTML($('dir').value==='de'?tw.es:tw.de);bindHint(h,drawTHint)}
 function showTRate(){const b=tBase(tw.id),now=Date.now();
- $('tRate').innerHTML=['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button type="button" class="btn r${r}" data-tr="${r}">${l}<small>${fmt(plan(b,r).d-now)}</small></button>`).join('');
+ $('tRate').innerHTML=rateBtns(TS[tw.id],'data-tr');tSug=Math.min(tSug,lvOf(TS[tw.id]));
  $('tRate').querySelectorAll('[data-tr]').forEach(x=>x.onclick=()=>rateType(+x.dataset.tr));
- $('tRate').hidden=false;$('tMast').hidden=false;$('tGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][tSug]+')'}
-function rateType(r){if(!tw||!tDone||tPhase==='conj')return;if(!tSched(tw.id))tNew++;const n=plan(tBase(tw.id),r);delete n.c;n.t=Date.now();TS[tw.id]=n;saveTS();nextType()}
+ $('tRate').hidden=false;$('tMast').hidden=false;$('tMast').disabled=lvOf(TS[tw.id])<4;$('tMast').textContent='Kann ich sicher – beim Schreiben nicht mehr zeigen'+mastLabel(TS[tw.id]);$('tGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][tSug]+')'}
+function rateType(r){if(!tw||!tDone||tPhase==='conj'||r>lvOf(TS[tw.id]))return;if(!tSched(tw.id))tNew++;const n=plan(tBase(tw.id),r);n.lv=lvNext(TS[tw.id],r);delete n.c;n.t=Date.now();TS[tw.id]=n;saveTS();nextType()}
 function checkType(e){e.preventDefault();if(!tw)return;if(tPhase==='conj'){checkTConj();return}if(tDone){rateType(tSug);return}
  const de=$('dir').value==='de',v=$('tIn').value;if(!v.trim())return;
  const sol=de?tw.es:tw.de,opts=sol.split(/\s*\/\s*|\s*\(.*?\)\s*/).filter(Boolean).concat(sol);
@@ -934,7 +943,7 @@ $('tSay').onclick=()=>{if(tw)say(tw.es)};
 $('tSkip').onclick=()=>{if(!tw||tDone)return;streak=0;tDone=true;tOk=false;tSug=0;$('tFb').className='fb';$('tFb').innerHTML=`Lösung: <b>${esc($('dir').value==='de'?tw.es:tw.de)}</b>`;$('tSay').hidden=false;say(tw.es);const inf=tConjOn?tVerb(tw):'';if(inf)startTConj(inf);else{tPhase='rate';showTRate()}};
 $('tIn').addEventListener('keydown',e=>{if(tDone&&tPhase==='rate'&&/^[1-4]$/.test(e.key)){e.preventDefault();rateType(+e.key-1)}});
 keys($('tKeys'),()=>$('tIn'));
-$('tMast').onclick=()=>{if(!tw)return;TS[tw.id]={...(TS[tw.id]||{}),m:1,t:Date.now()};saveTS();toast('„'+tw.es+'“ kommt beim Schreiben nicht mehr dran.');nextType()};
+$('tMast').onclick=()=>{if(!tw||lvOf(TS[tw.id])<4)return;TS[tw.id]={...(TS[tw.id]||{}),m:1,t:Date.now()};saveTS();toast('„'+tw.es+'“ kommt beim Schreiben nicht mehr dran.');nextType()};
 
 /* ---------- Sätze schreiben ---------- */
 const SKEY='spanisch-sent-v1',SMKEY='spanisch-sentmode-v1';let SS={};try{SS=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){SS={}}
@@ -977,10 +986,10 @@ function nextSent(){const now=Date.now(),dict=$('sMode').value==='dict',p=sentPo
  drawSHint();if(dict)say(sc.es);else prewarm(sc.es);$('sIn').focus()}
 function drawSHint(){const h=$('sHint');if(!sc){h.innerHTML='';return}h.innerHTML=hintHTML(sc.es);bindHint(h,drawSHint)}
 function showSRate(){const b=sBase(sc.id),now=Date.now();
- $('sRate').innerHTML=['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>`<button type="button" class="btn r${r}" data-sr="${r}">${l}<small>${fmt(plan(b,r).d-now)}</small></button>`).join('');
+ $('sRate').innerHTML=rateBtns(SS[sc.id],'data-sr');sOk=Math.min(sOk,lvOf(SS[sc.id]));
  $('sRate').querySelectorAll('[data-sr]').forEach(x=>x.onclick=()=>rateSent(+x.dataset.sr));
- $('sRate').hidden=false;$('sMast').hidden=false;$('sSay').hidden=false;$('sSay').textContent='Anhören';$('sGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][sOk]+')'}
-function rateSent(r){if(!sc||!sDone)return;if(!sSched(sc.id))sNew++;const n=plan(sBase(sc.id),r);n.t=Date.now();SS[sc.id]=n;saveSS();nextSent()}
+ $('sRate').hidden=false;$('sMast').hidden=false;$('sMast').disabled=lvOf(SS[sc.id])<4;$('sMast').textContent='Kann ich sicher – nicht mehr zeigen'+mastLabel(SS[sc.id]);$('sSay').hidden=false;$('sSay').textContent='Anhören';$('sGo').textContent='Weiter ('+['Nochmal','Schwer','Gut'][sOk]+')'}
+function rateSent(r){if(!sc||!sDone||r>lvOf(SS[sc.id]))return;if(!sSched(sc.id))sNew++;const n=plan(sBase(sc.id),r);n.lv=lvNext(SS[sc.id],r);n.t=Date.now();SS[sc.id]=n;saveSS();nextSent()}
 function checkSent(e){e&&e.preventDefault();if(!sc)return;if(sDone){rateSent(sOk);return}
  const v=$('sIn').value;if(!v.trim())return;const c=sCompare(sc.es,v),fb=$('sFb');sDone=true;
  sOk=c.perfect?2:c.good/c.total>=.6?1:0;
@@ -991,7 +1000,7 @@ $('sForm').onsubmit=checkSent;
 $('sIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();checkSent()}else if(sDone&&/^[1-4]$/.test(e.key)){e.preventDefault();rateSent(+e.key-1)}});
 $('sSkip').onclick=()=>{if(!sc||sDone)return;sDone=true;sOk=0;$('sFb').className='fb';$('sFb').innerHTML=`<div>Lösung:</div><div class="sdiff">${esc(sc.es)}</div>${sc.de&&$('sMode').value==='dict'?`<div class="meta">${esc(sc.de)}</div>`:''}`;showSRate();say(sc.es)};
 $('sSay').onclick=()=>{if(sc)say(sc.es)};
-$('sMast').onclick=()=>{if(!sc)return;SS[sc.id]={...sBase(sc.id),m:1,t:Date.now()};saveSS();toast('Satz wird nicht mehr abgefragt.');nextSent()};
+$('sMast').onclick=()=>{if(!sc||lvOf(SS[sc.id])<4)return;SS[sc.id]={...sBase(sc.id),m:1,t:Date.now()};saveSS();toast('Satz wird nicht mehr abgefragt.');nextSent()};
 $('sBook').onchange=()=>{sNew=0;nextSent()};
 $('sMode').onchange=()=>{try{localStorage.setItem(SMKEY,$('sMode').value)}catch(e){}sNew=0;nextSent()};
 keys($('sKeys'),()=>$('sIn'));
