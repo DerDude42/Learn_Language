@@ -719,15 +719,24 @@ const BK=new Map();
 /* Verbformen aus Büchern werden immer in der Grundform (Infinitiv) abgefragt */
 const shortInf=n=>{n=(n||'').split(';')[0].trim().toLowerCase();return infOf(n)||(['ser','ir','ver','dar','oír'].includes(n)?n:'')};
 const FORMS=new Map();
-function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.clear();FORMS.clear();let mig=false;
+function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.clear();FORMS.clear();let mig=false,migT=false;
  for(const b of all())for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(!f||BK.has(f)||NAMES[f])continue;
   const g=gloss(f,b);if(!g)continue;const m=g.match(/^(.*?)\s*\(([^)]*)\)\s*$/);const inf=m?shortInf(m[2]):'';
   if(inf&&inf!==f){let w=W.find(x=>x.es===inf&&(!x.bk||x.inf));
    if(!w){w={id:'b:'+inf,es:inf,de:VDE[inf]||BASEMAP[inf]||`Grundform von „${m[1]}“`,note:'',c:'Buch',ex:pg[0],bk:1,inf};W.push(w)}
    BK.set(f,w);if(!FORMS.has(inf))FORMS.set(inf,[]);if(!FORMS.get(inf).includes(f))FORMS.get(inf).push(f);
    if(S['b:'+f]&&!S[w.id]){S[w.id]={...S['b:'+f]};mig=true}continue}
+  /* Nomen aus Büchern immer mit Artikel abfragen (Mehrzahl mit los/las); gibt es das Wort schon im Grundwortschatz, wird diese Karte benutzt */
+  const am=m&&m[2].trim().match(/^(el|la)\s+(\S+)$/i);
+  if(am){const art=am[1].toLowerCase(),sg=am[2].toLowerCase(),pl=sg!==f,es=pl?(art==='el'?'los ':'las ')+f:art+' '+f;
+   let w=W.find(x=>x.es===es&&(!x.bk||x.noun));
+   if(!w){w={id:'b:'+es,es,de:m[1],note:pl?'Einzahl: '+m[2].trim():'',c:'Buch',ex:pg[0],bk:1,noun:1};W.push(w)}
+   BK.set(f,w);
+   if(S['b:'+f]&&!S[w.id]){S[w.id]={...S['b:'+f]};mig=true}
+   if(typeof TS!=='undefined'&&TS['b:'+f]&&!TS[w.id]){TS[w.id]={...TS['b:'+f],t:Date.now()};migT=true}
+   continue}
   const w={id:'b:'+f,es:f,de:m?m[1]:g,note:m?m[2]:'',c:'Buch',ex:pg[0],bk:1};BK.set(f,w);W.push(w)}
- if(mig)save();
+ if(mig)save();if(migT)saveTS();
  buildCats();addBookVerbs()}
 function bookWords(b){const out=[];for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(f&&BK.has(f)&&!out.includes(f))out.push(f)}return out}
 const bS=f=>{const w=BK.get(f);return w?S[w.id]:undefined};
@@ -790,7 +799,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
 function wordInfo(f,b){const wi=$('wi');if(!f)return;say(f);
  if(NAMES[f]){wi.innerHTML=`<b>${esc(f)}</b> – ${esc(NAMES[f])}`;return}
  const g=gloss(f,b);
- if(g){const s=bS(f),bw=BK.get(f),gf=bw&&bw.es!==f?` <span class="meta">· Grundform: <b>${esc(bw.es)}</b></span>`:'';wi.innerHTML=`<b>${esc(f)}</b> – ${esc(g)}${gf}<div class="meta">${!s?'noch neu':known(f)?'gelernt':'in Wiederholung'}</div>`;return}
+ if(g){const s=bS(f),bw=BK.get(f),gf=bw&&bw.es!==f?` <span class="meta">· ${/^(el|la|los|las) /.test(bw.es)?'mit Artikel':'Grundform'}: <b>${esc(bw.es)}</b></span>`:'';wi.innerHTML=`<b>${esc(f)}</b> – ${esc(g)}${gf}<div class="meta">${!s?'noch neu':known(f)?'gelernt':'in Wiederholung'}</div>`;return}
  if(!b.own){wi.innerHTML=`<b>${esc(f)}</b>`;return}
  wi.innerHTML=`<b>${esc(f)}</b> – noch keine Übersetzung<div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="wAdd" placeholder="Bedeutung, bei Verben z. B. schläft (dormir)" style="font-size:16px"><button class="btn small" id="wSave">Speichern</button></div>`;
  $('wAdd').focus();$('wSave').onclick=()=>{const v=$('wAdd').value.trim();if(!v)return;const m=MY[rb-BOOKS.length];m.dict=m.dict||{};m.dict[f]=v;saveMY();rebuild();stats();drawBooks();wordInfo(f,all()[rb])}}
