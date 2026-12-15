@@ -71,11 +71,24 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.recbox{gap:4px 10px}.recbox .ic{display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;color:var(--ink);cursor:pointer;min-width:52px;padding:2px}
+.recbox .ic span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);font-size:19px;background:var(--card)}
+.recbox .ic small{font:12px "Source Sans 3",sans-serif;color:var(--soft)}.recbox .ic:disabled{opacity:.35;cursor:default}
+.recbox .ic.rec span{background:var(--bad);border-color:var(--bad);color:#fff}.recbox .ic.recording span{animation:recp 1s infinite}
+.recbox .ic:focus-visible span{outline:3px solid var(--saf);outline-offset:2px}
+.recres .asr{font-size:16px}.ipa summary{cursor:pointer}
+.recbox .asron{flex-basis:100%;background:none;border:0;color:var(--soft);font:600 14px 'Source Sans 3',sans-serif;text-decoration:underline;min-height:36px;padding:4px}
+.rate{position:sticky;bottom:6px;z-index:4;background:var(--card);padding:6px;margin-inline:-6px;border-radius:14px;box-shadow:0 -6px 18px -10px rgba(0,0,0,.45)}
+.tgl.small{min-height:44px;padding:2px 10px;font-size:14px;flex:none}
+#mStats{display:none;font-size:14px}#mStats b{color:var(--blue)}
+:root[data-theme=dark] #mStats b{color:var(--saf)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #mStats b{color:var(--saf)}}
+@media(max-width:600px){header .stats{display:none}#mStats{display:block}main>.bar{flex-wrap:nowrap}main>.bar select{flex:1;min-width:0}}
 .recres{flex-basis:100%;text-align:center}.recres:empty{display:none}.asr{font-size:17px}.asr.mid,.mid{color:#b7791f}.apscore{margin-top:6px}.apscore:empty{display:none}
 .ipa{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
 .asrp{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px}
 .recbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
-.recbox .rec{background:var(--bad)}.recbox .rec.recording{animation:recp 1s infinite}
+
 @keyframes recp{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.recbox .rec.recording{animation:none}}
 .prrow{border-top:1px dashed var(--line);padding:10px 0}.prw{display:flex;align-items:center;gap:8px;font-size:20px}
 .prrow .recbox{justify-content:flex-start}.prrate{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -214,6 +227,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <h1>Spanisch üben</h1>
     <div class="menu"><button class="mbtn" id="mBtn" aria-label="Einstellungen" aria-expanded="false" aria-controls="mPan">☰</button>
       <div class="mpan" id="mPan" hidden>
+        <div class="mstats" id="mStats"></div>
         <select id="dir" aria-label="Richtung"><option value="de">Deutsch → Spanisch</option><option value="es">Spanisch → Deutsch</option></select>
         <select id="voice" aria-label="Stimme"><option value="piper">Stimme: natürlich (Piper)</option><option value="on">Stimme: Browser</option><option value="off">Stimme: aus</option></select>
         <div class="piper" id="piper" hidden>
@@ -246,6 +260,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <main>
   <div class="bar">
     <select id="cat" aria-label="Thema"></select>
+    <label class="tgl small" id="dueWrap"><input type="checkbox" id="dueOnly"> <span>Nur fällige <span class="meta" id="dueCnt"></span></span></label>
   </div>
   <div id="toast" role="status" hidden></div>
 
@@ -266,7 +281,6 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 
   <section id="v-cards">
-    <div class="bar" style="justify-content:flex-end;margin-bottom:10px"><label class="tgl"><input type="checkbox" id="dueOnly"> <span>Nur fällige Karten <span class="meta" id="dueCnt"></span></span></label></div>
     <div class="card" id="fc"></div>
   </section>
 
@@ -863,7 +877,8 @@ const MASTER_DAYS=21;
 const mastered=s=>!!(s&&(s.m||s.i>=MASTER_DAYS));
 function stats(){const now=Date.now();let due=0,nw=0,kn=0,ms=0;
  for(const w of W){const s=S[w.id];if(!s)nw++;else if(mastered(s))ms++;else{if(s.d<=now)due++;if(s.i>=1)kn++}}
- $('sDue').textContent=due;$('sNew').textContent=nw;$('sKnown').textContent=kn;$('sMast').textContent=ms}
+ $('sDue').textContent=due;$('sNew').textContent=nw;$('sKnown').textContent=kn;$('sMast').textContent=ms;
+ $('mStats').innerHTML=`<b>${due}</b> fällig · <b>${nw}</b> neu · <b>${kn}</b> gelernt · <b>${ms}</b> beherrscht`}
 
 /* ---------- Karteikarten ---------- */
 const NEW_PER_ROUND=10;let cur=null,shown=false,newSeen=0,cjOpen=false;
@@ -1391,12 +1406,12 @@ function drawExamKeep(){const y=window.scrollY;drawExam();window.scrollTo(0,y)}
 const RECS=new Map(),RECB=new Map();let recOn=null,recMR=null,recStream=null,recTimer=null,recAudio=null;
 const recSupported=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 function recBox(key,text,maxSec=15){return `<div class="recbox" data-rk="${esc(key)}" data-rt="${esc(text)}" data-rmax="${maxSec}">
- <button type="button" class="btn ghost small" data-ract="slow">▶ Langsam</button>
- <button type="button" class="btn small rec" data-ract="rec">🎤 Nachsprechen</button>
- <button type="button" class="btn ghost small" data-ract="me" ${RECS.has(key)?'':'disabled'}>▶ Ich</button>
- <button type="button" class="btn ghost small" data-ract="ab" ${RECS.has(key)?'':'disabled'}>▶ Original + ich</button><div class="recres">${ASRRES.get(key)||''}</div>${wSet.model==='off'?`<button type="button" class="btn ghost small asron" data-ract="asron">Aussprache automatisch bewerten (Whisper, einmalig ca. 80 MB)</button>`:''}</div>`}
+ <button type="button" class="ic" data-ract="slow" aria-label="Langsam anhören"><span>🐢</span><small>langsam</small></button>
+ <button type="button" class="ic rec" data-ract="rec" aria-label="Nachsprechen"><span>🎤</span><small>sprechen</small></button>
+ <button type="button" class="ic" data-ract="me" aria-label="Meine Aufnahme" ${RECS.has(key)?'':'disabled'}><span>▶</span><small>ich</small></button>
+ <button type="button" class="ic" data-ract="ab" aria-label="Original und ich" ${RECS.has(key)?'':'disabled'}><span>⇄</span><small>vergleich</small></button><div class="recres">${ASRRES.get(key)||''}</div>${wSet.model==='off'?`<button type="button" class="btn ghost small asron" data-ract="asron">Aussprache automatisch bewerten (einmalig ca. 80 MB)</button>`:''}</div>`}
 function recUI(){document.querySelectorAll('.recbox').forEach(b=>{const k=b.dataset.rk,on=recOn===k,has=RECS.has(k);
- const r=b.querySelector('[data-ract="rec"]');r.textContent=on?'■ Stopp':has?'🎤 Nochmal':'🎤 Nachsprechen';r.classList.toggle('recording',on);
+ const r=b.querySelector('[data-ract="rec"]');r.querySelector('span').textContent=on?'■':'🎤';r.querySelector('small').textContent=on?'stopp':has?'nochmal':'sprechen';r.classList.toggle('recording',on);
  b.querySelector('[data-ract="me"]').disabled=!has||on;b.querySelector('[data-ract="ab"]').disabled=!has||on})}
 let vadIv=null,vadNode=null;
 function vadEnd(){clearInterval(vadIv);vadIv=null;try{if(vadNode)vadNode.disconnect()}catch(e){}vadNode=null}
@@ -1459,10 +1474,12 @@ async function asrCheck(key){if(wSet.model==='off')return;const blob=RECB.get(ke
   const c=sCompare(target,heard);let sim=null,pe='',ph='';
   try{const [a,b]=await Promise.all([phonList(target),phonList(heard)]);sim=1-lev(a,b)/Math.max(a.length,b.length,1);pe=a.join('');ph=b.join('')}catch(e){}
   const wr=c.total?c.good/c.total:0,score=Math.round(100*(sim==null?wr:(wr*.5+sim*.5)));
-  setRes(`<div class="asr ${score>=85?'ok':score>=60?'mid':'bad'}"><b>${score} %</b> · verstanden: „${esc(heard)}“</div>
-  ${c.perfect?'':`<div class="sdiff" style="font-size:17px">${c.html}</div>`}${sim!=null&&sim<1?`<div class="meta ipa">Laute Ziel: /${esc(pe)}/<br>Laute gehört: /${esc(ph)}/</div>`:''}`);
+  const cid=key.startsWith('c:')?key.slice(2):null,ob=cid&&PR['a:'+cid]?PR['a:'+cid].best||0:0,good=score>=95;
+  setRes(`<div class="asr ${score>=85?'ok':score>=60?'mid':'bad'}">🎤 <b>${score} %</b>${cid?` <span class="meta">· bestes ${Math.max(ob,score)} %</span>`:''}${good?'':` · „${esc(heard)}“`}</div>
+  ${good||c.perfect?'':`<div class="sdiff" style="font-size:17px">${c.html}</div>`}${!good&&sim!=null&&sim<1?`<details class="ipa"><summary class="meta">Laute vergleichen</summary>Ziel: /${esc(pe)}/<br>gehört: /${esc(ph)}/</details>`:''}`);
+  if(cid){const el=document.getElementById('apScore');if(el)el.remove()}
   if(key.startsWith('c:')){const id=key.slice(2),o=PR['a:'+id];PR['a:'+id]={best:Math.max(o?o.best||0:0,score),last:score,t:Date.now()};savePR();
-   const el=document.getElementById('apScore');if(el)el.innerHTML=apLine(id)}
+}
   if(key.startsWith('p:')){const w=key.slice(2),r=score>=90?2:score>=65?1:0;PR['s:'+w]={r,t:Date.now(),auto:score};savePR();
    document.querySelectorAll(`[data-prr="${CSS.escape(w)}"]`).forEach(x=>x.classList.toggle('sel',+x.dataset.v===r))}}
  catch(e){setRes(`<span class="bad">Automatische Prüfung fehlgeschlagen: ${esc(String(e&&e.message||e).slice(0,120))}</span>`)}
@@ -1501,7 +1518,7 @@ const PRT=[
  pairs:[],say:['casa','leche','libro','mucho','Uruguay','aeropuerto','euro','bueno','idea']}];
 const PKEY2='spanisch-pron-v1';let PR={};try{PR=JSON.parse(localStorage.getItem(PKEY2)||'{}')||{}}catch(e){PR={}}
 const savePR=()=>{try{localStorage.setItem(PKEY2,JSON.stringify(PR))}catch(e){}queueSync()};
-const apLine=id=>{const a=PR['a:'+id];return a?`Aussprache: zuletzt <b class="${a.last>=85?'ok':a.last>=60?'mid':'bad'}">${a.last} %</b> · bestes ${a.best} %`:''};
+const apLine=id=>{const a=PR['a:'+id];return a&&!ASRRES.has('c:'+id)?`🎤 zuletzt <b class="${a.last>=85?'ok':a.last>=60?'mid':'bad'}">${a.last} %</b> · bestes ${a.best} %`:''};
 const prRate=w=>PR['s:'+w]?PR['s:'+w].r:null;
 function prStats(T){const q=T.pairs.length?(PR['q:'+T.id]?PR['q:'+T.id].best:0):null;const r=T.say.map(prRate).filter(x=>x!=null);
  const sayPc=Math.round(T.say.reduce((a,w)=>a+(prRate(w)||0),0)*50/T.say.length);
@@ -1595,7 +1612,7 @@ let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textCont
 /* ---------- Navigation ---------- */
 let view='cards';
 function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
- ['books','cards','type','sent','verbs','gram','pron','exam','list'].forEach(x=>$('v-'+x).hidden=x!==v);if(recOn)recStop();
+ ['books','cards','type','sent','verbs','gram','pron','exam','list'].forEach(x=>$('v-'+x).hidden=x!==v);$('dueWrap').hidden=v!=='cards';if(recOn)recStop();
  $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent'||v==='gram'||v==='exam'||v==='pron';
  if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='gram')drawGram();if(v==='exam')drawExam();if(v==='pron')drawPron();if(v==='list')drawList()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{menu(false);show(t.dataset.v)});
