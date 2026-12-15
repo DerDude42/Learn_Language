@@ -837,9 +837,9 @@ function nextCard(){const now=Date.now(),p=pool();
  shown=false;hintOn=false;cjOpen=false;drawCard()}
 function fmt(ms){const m=ms/6e4;if(m<60)return Math.max(1,Math.round(m))+' Min';if(m<1440)return Math.round(m/60)+' Std';const d=m/1440;return d<30?Math.round(d)+' T':Math.round(d/30)+' Mon'}
 /* Stufen: 0 = nur Nochmal, 1 = +Schwer, 2 = +Gut, 3 = +Leicht, 4 = +Kann ich sicher.
-   Jede Bewertung schaltet die nächste Stufe frei. Ältere Einträge ohne Stufe: nach Anzahl der Wiederholungen. */
+   Jede Bewertung schaltet genau die nächste Stufe frei; eine niedrigere Bewertung sperrt die höheren wieder. Ältere Einträge ohne Stufe: nach Anzahl der Wiederholungen. */
 const lvOf=s=>s?(s.lv!=null?s.lv:Math.min(3,s.n||0)):0;
-const lvNext=(s,r)=>Math.max(lvOf(s),Math.min(4,r+1));
+const lvNext=(s,r)=>Math.min(4,r+1); /* streng: ein Schritt zurück sperrt die Stufen darüber wieder */
 const STEPL=['1 Min','10 Min','1 Tag','4 Tage'];
 function rateBtns(s,attr){const lv=lvOf(s);return ['Nochmal','Schwer','Gut','Leicht'].map((l,r)=>r<=lv
  ?`<button type="button" class="btn r${r}" ${attr}="${r}">${STEPL[r]}<small>${l}</small></button>`
