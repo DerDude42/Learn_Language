@@ -1398,7 +1398,17 @@ function recBox(key,text,maxSec=15){return `<div class="recbox" data-rk="${esc(k
 function recUI(){document.querySelectorAll('.recbox').forEach(b=>{const k=b.dataset.rk,on=recOn===k,has=RECS.has(k);
  const r=b.querySelector('[data-ract="rec"]');r.textContent=on?'■ Stopp':has?'🎤 Nochmal':'🎤 Nachsprechen';r.classList.toggle('recording',on);
  b.querySelector('[data-ract="me"]').disabled=!has||on;b.querySelector('[data-ract="ab"]').disabled=!has||on})}
-function recStop(){if(recMR&&recMR.state!=='inactive')recMR.stop();clearTimeout(recTimer)}
+let vadIv=null,vadNode=null;
+function vadEnd(){clearInterval(vadIv);vadIv=null;try{if(vadNode)vadNode.disconnect()}catch(e){}vadNode=null}
+function recStop(){vadEnd();if(recMR&&recMR.state!=='inactive')recMR.stop();clearTimeout(recTimer)}
+/* Pausenerkennung: stoppt automatisch, sobald nach dem Sprechen eine Pause folgt */
+function vadStart(stream,maxSec){try{unlockAudio();if(!actx)return;const src=actx.createMediaStreamSource(stream),an=actx.createAnalyser();an.fftSize=1024;src.connect(an);vadNode=src;
+ const buf=new Float32Array(an.fftSize),t0=Date.now(),silence=maxSec>30?2500:1100;let floor=0,nf=0,started=false,last=0;
+ vadIv=setInterval(()=>{an.getFloatTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/buf.length);const now=Date.now();
+  if(now-t0<300){floor+=r;nf++;return}const thr=Math.max(.012,(nf?floor/nf:0)*3);
+  if(r>thr){started=true;last=now}
+  if(started&&now-last>silence){recStop();return}
+  if(!started&&now-t0>Math.min(7000,maxSec*800)){recStop();toast('Nichts gehört – sprich etwas lauter oder näher am Mikrofon.')}},50)}catch(e){}}
 async function recStart(key,maxSec){if(!recSupported()){toast('Aufnehmen geht in diesem Browser bzw. in dieser Ansicht nicht – öffne die App über GitHub Pages.');return}
  if(recOn){recStop();return}stopSpeech();
  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
@@ -1408,7 +1418,7 @@ async function recStart(key,maxSec){if(!recSupported()){toast('Aufnehmen geht in
  recMR.onstop=()=>{try{recStream.getTracks().forEach(t=>t.stop())}catch(e){}const old=RECS.get(key);if(old)URL.revokeObjectURL(old);
   if(chunks.length){const bl=new Blob(chunks,{type:recMR.mimeType||'audio/webm'});RECB.set(key,bl);RECS.set(key,URL.createObjectURL(bl))}recOn=null;recUI();
   if(RECS.has(key)){recPlay(key);asrCheck(key)}};
- recMR.start();recTimer=setTimeout(recStop,maxSec*1000)}
+ recMR.start();recTimer=setTimeout(recStop,maxSec*1000);vadStart(recStream,maxSec)}
 function recPlay(key){return new Promise(res=>{const u=RECS.get(key);if(!u)return res();try{if(recAudio)recAudio.pause();recAudio=new Audio(u);recAudio.onended=res;recAudio.onerror=res;
  const p=recAudio.play();if(p&&p.catch)p.catch(()=>res())}catch(e){res()}})}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract]');if(!b)return;const box=b.closest('.recbox');if(!box)return;e.preventDefault();e.stopPropagation();
