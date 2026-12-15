@@ -71,6 +71,33 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.exlv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.exc{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;cursor:pointer;font:16px "Source Sans 3",sans-serif}
+.exc:hover{border-color:var(--blue)}.exh{display:flex;justify-content:space-between;align-items:baseline}.exh b{font:800 34px Outfit,sans-serif}
+.expc{font:700 20px Outfit,sans-serif;color:var(--blue)}:root[data-theme=dark] .expc{color:#9fb6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .expc{color:#9fb6ff}}
+.prog.big{height:14px;border-radius:7px}
+.exsk{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.exsk>span{display:flex;flex-direction:column;gap:3px}.exsk .meta{font-size:13px}
+.exgr{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+h3.exp{font:700 19px Outfit,sans-serif;margin:22px 0 8px}
+.ext{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:16px "Source Sans 3",sans-serif;min-height:44px}
+.ext>span:first-child{display:flex;flex-direction:column;gap:2px}.ext .prog{width:110px;flex:none}
+.extx{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;line-height:1.6}
+.extx.small{font-size:15px;margin:6px 0}.extx ul{margin:6px 0;padding-left:20px}
+.exq{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px dashed var(--line)}
+.exn{font:700 18px Outfit,sans-serif;color:var(--soft)}.exqq{font-weight:600;margin:4px 0 8px}
+.exopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:6px}
+.exo{text-align:left;font:16px "Source Sans 3",sans-serif;padding:10px 12px}
+.exo.sel{background:var(--blue);color:#fff}.exo.gok{background:var(--ok);color:#fff;opacity:1}.exo.gno{background:var(--bad);color:#fff;opacity:1}
+.exitems{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:10px 0}
+.exitem{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}.exitem b{font:800 18px Outfit,sans-serif;margin-right:6px;color:var(--blue)}
+.exaudio{margin:10px 0}.exform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px 12px;align-items:center;margin:10px 0}
+.exform input{width:100%;font-size:16px}
+#exw{width:100%;font:17px/1.5 "Source Sans 3",sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+.exchk{display:flex;flex-direction:column;gap:6px;margin:12px 0}.exchk label{display:flex;gap:8px;align-items:flex-start;min-height:32px}
+.exchk input{width:20px;height:20px;accent-color:var(--blue);flex:none;margin-top:2px}
+@media(max-width:600px){.exform{grid-template-columns:minmax(0,1fr)}.exsk{grid-template-columns:1fr}.ext .prog{width:70px}}
 .rate .locked{filter:grayscale(1);opacity:.35}
 .fw{display:flex;gap:6px;align-items:center}.fw input{flex:1;min-width:0}
 .fw .fh{min-width:44px;min-height:40px;padding:4px 8px}
@@ -200,6 +227,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <button class="tab" role="tab" data-v="sent" aria-selected="false">Sätze schreiben</button>
     <button class="tab" role="tab" data-v="verbs" aria-selected="false">Konjugieren</button>
     <button class="tab" role="tab" data-v="gram" aria-selected="false">Grammatik</button>
+    <button class="tab" role="tab" data-v="exam" aria-selected="false">Prüfung</button>
     <button class="tab" role="tab" data-v="list" aria-selected="false">Wortliste</button>
   </nav>
 </header>
@@ -298,6 +326,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 
   <section id="v-gram" hidden><div id="gram"></div></section>
+  <section id="v-exam" hidden><div id="exam"></div></section>
 
   <section id="v-list" hidden>
     <div class="bar"><input type="text" id="q" placeholder="Suchen …" aria-label="Wortliste durchsuchen" style="font-size:16px;max-width:320px"></div>
@@ -1162,6 +1191,188 @@ function drawGram(){const el=$('gram');
  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>answer(b.dataset.go));
  if($('gForm')){keys($('gKeys'),()=>$('gIn'));$('gForm').onsubmit=e=>{e.preventDefault();if(gDone){$('gGo')&&$('gGo').click();return}const v=$('gIn').value;if(v.trim())answer(v)};$('gIn').focus()}}
 
+/* ---------- Prüfung (DELE-Format A1, A2, B1) ---------- */
+/* Eigene Übungsaufgaben im Format der DELE-Prüfungen des Instituto Cervantes (keine Originalaufgaben).
+   Teile: L = Comprensión de lectura, H = Comprensión auditiva, E = Expresión e interacción escritas, O = Expresión e interacción orales */
+const EXP={L:'Leseverstehen',H:'Hörverstehen',E:'Schriftlicher Ausdruck',O:'Mündlicher Ausdruck'};
+const EXPE={L:'Comprensión de lectura',H:'Comprensión auditiva',E:'Expresión e interacción escritas',O:'Expresión e interacción orales'};
+const EXAM=[
+{lv:'A1',d:'Einfache Alltagssituationen: sich vorstellen, Zahlen, Uhrzeiten, Einkaufen, Hinweisschilder.',info:'Original: Lesen 45 Min · Hören 25 Min · Schreiben 25 Min · Sprechen 10 Min',tasks:[
+ {id:'a1l1',p:'L',t:'Tarea 1 – Eine persönliche E-Mail',i:'Lies die E-Mail und wähle die richtige Antwort.',type:'mc',
+  text:`¡Hola, Laura!
+¿Qué tal? Te escribo desde Sevilla. Estoy aquí con mi hermano Pablo para visitar a nuestros abuelos. Ellos viven en una casa grande cerca del río. Todos los días desayunamos en la terraza: café con leche, pan con tomate y fruta. Por la mañana visitamos la ciudad y por la tarde vamos a la piscina porque hace mucho calor. Mi abuela cocina muy bien; mi plato favorito es el gazpacho. El sábado es el cumpleaños de mi abuelo y vamos a cenar todos juntos en un restaurante del centro. Volvemos a Madrid el domingo en tren.
+¿Y tú? ¿Qué haces estas vacaciones? Escríbeme pronto.
+Un beso,
+Marta`,
+  qs:[{q:'¿Dónde está Marta?',o:['En Sevilla','En Madrid','En un hotel de la playa']},{q:'¿Con quién viaja Marta?',o:['Con su hermano','Con su amiga Laura','Con sus padres']},
+  {q:'¿Qué hacen por la tarde?',o:['Van a la piscina','Visitan la ciudad','Cocinan con la abuela']},{q:'¿Qué celebran el sábado?',o:['El cumpleaños del abuelo','El cumpleaños de Laura','El final de las vacaciones']},
+  {q:'¿Cómo vuelve Marta a Madrid?',o:['En tren','En avión','En coche']}]},
+ {id:'a1l2',p:'L',t:'Tarea 2/3 – Anzeigen und Schilder',i:'Welche Anzeige passt zu welcher Person? Zwei Anzeigen bleiben übrig.',type:'match',
+  items:[['A','Farmacia Sol. Abierta 24 horas, todos los días del año.'],['B','Se busca camarero para el fin de semana. Llamar al 612 345 678.'],['C','Biblioteca municipal: préstamo de libros gratis. De lunes a viernes, de 9:00 a 20:00.'],['D','Vendo bicicleta azul, casi nueva. 80 euros.'],['E','Clases de guitarra para niños y adultos. Martes y jueves por la tarde.'],['F','Prohibido aparcar. Salida de coches.'],['G','Supermercado Día a Día: hoy, fruta a mitad de precio.'],['H','Piscina cerrada por obras hasta el 15 de julio.']],
+  qs:[{q:'Necesito un medicamento a las tres de la mañana.',a:'A'},{q:'Quiero aprender a tocar un instrumento.',a:'E'},{q:'Busco trabajo los sábados y domingos.',a:'B'},{q:'Quiero leer libros sin pagar.',a:'C'},{q:'Hoy quiero comprar manzanas baratas.',a:'G'},{q:'No puedo dejar mi coche aquí.',a:'F'}]},
+ {id:'a1h1',p:'H',t:'Tarea 1 – Kurze Dialoge',i:'Hör jeden Dialog (zweimal möglich) und wähle die richtige Antwort.',type:'mc',
+  qs:[{au:['Perdone, ¿a qué hora sale el autobús para Toledo?','Sale a las diez y media.','Muchas gracias.'],q:'¿A qué hora sale el autobús?',o:['A las 10:30','A las 10:00','A las 12:30']},
+  {au:['¿Qué quieres tomar?','Un café con leche, por favor. Y para mi hijo, un zumo de naranja.'],q:'¿Qué pide para su hijo?',o:['Un zumo de naranja','Un café con leche','Agua']},
+  {au:['Perdone, ¿dónde está el baño?','Al final del pasillo, a la derecha.'],q:'¿Dónde está el baño?',o:['Al final del pasillo, a la derecha','Al final del pasillo, a la izquierda','En la primera planta']},
+  {au:['¿Cuánto cuestan estos zapatos?','Cuarenta y cinco euros.','Uf, son un poco caros.'],q:'¿Cuánto cuestan los zapatos?',o:['45 euros','15 euros','55 euros']},
+  {au:['¿Vamos al cine el viernes?','El viernes no puedo, trabajo. ¿El sábado?','Vale, el sábado.'],q:'¿Qué día van al cine?',o:['El sábado','El viernes','El domingo']}]},
+ {id:'a1h2',p:'H',t:'Tarea 3 – Eine Person stellt sich vor',i:'Hör den Text (zweimal möglich) und beantworte die Fragen.',type:'mc',
+  audio:['Hola, me llamo Carlos y tengo treinta y dos años.','Soy de Valencia, pero ahora vivo en Barcelona.','Trabajo en un hospital: soy enfermero.','Me levanto muy temprano, a las seis.','Voy al trabajo en bicicleta porque el hospital está cerca de mi casa.','Los fines de semana juego al fútbol con mis amigos y los domingos como con mi familia.','Tengo un perro que se llama Max.','Me gusta mucho cocinar, sobre todo paella.'],
+  qs:[{q:'¿De dónde es Carlos?',o:['De Valencia','De Barcelona','De Madrid']},{q:'¿Cuál es su profesión?',o:['Enfermero','Médico','Profesor']},{q:'¿Cómo va al trabajo?',o:['En bicicleta','En autobús','Andando']},
+  {q:'¿Qué hace los fines de semana?',o:['Juega al fútbol','Va a la playa','Trabaja']},{q:'¿Cómo se llama su perro?',o:['Max','Carlos','Paco']},{q:'¿Qué le gusta cocinar?',o:['Paella','Gazpacho','Tortilla']}]},
+ {id:'a1e1',p:'E',t:'Tarea 1 – Ein Formular ausfüllen',i:'Du willst einen Spanischkurs in Málaga machen. Füll das Formular aus (insgesamt ca. 15–25 Wörter).',type:'form',
+  fields:[['Nombre','Tomás'],['Apellido(s)','Weber'],['Nacionalidad','alemana'],['Edad','34 años'],['Ciudad donde vive','Stuttgart'],['Profesión','ingeniero'],['¿Por qué quiere aprender español?','Porque quiero viajar por España y hablar con la gente.'],['Días preferidos para las clases','Los lunes y los miércoles por la tarde.']]},
+ {id:'a1e2',p:'E',t:'Tarea 2 – Eine kurze E-Mail schreiben',i:'Schreib einem spanischen Freund eine E-Mail (30–40 Wörter): Wo bist du im Urlaub? Mit wem? Was machst du jeden Tag? Begrüße ihn und verabschiede dich.',type:'write',min:30,max:40,
+  chk:['Begrüßung (z. B. ¡Hola, …!)','Wo du bist','Mit wem du dort bist','Was du jeden Tag machst','Verabschiedung (z. B. Un abrazo)'],
+  model:'¡Hola, Pedro! Estoy de vacaciones en Málaga con mi novia. Todos los días hacemos muchas cosas: por la mañana vamos a la playa y por la tarde paseamos por el centro. La comida es muy buena. ¡Hasta pronto! Un abrazo, Tomás'},
+ {id:'a1o1',p:'O',t:'Tarea 1 + 3 – Sich vorstellen und Fragen stellen',i:'Stell dich 1–2 Minuten lang laut vor. Stell danach dem Prüfer zwei Fragen. Hör dir zum Vergleich die Musterantwort an.',type:'oral',
+  pts:['Name und Alter','Herkunft und Wohnort','Beruf oder Studium','Sprachen','Familie','Hobbys / was dir gefällt','Zwei Fragen an den Prüfer'],
+  model:['Hola, me llamo Tomás y tengo treinta y cuatro años.','Soy alemán y vivo en Stuttgart.','Soy ingeniero y trabajo en una empresa de coches.','Hablo alemán, inglés y un poco de español.','Estoy casado y tengo una hija.','Me gusta cocinar, montar en bicicleta y viajar.','Y usted, ¿dónde vive? ¿Le gusta viajar?']}]},
+{lv:'A2',d:'Vertraute Themen: Vergangenes erzählen, Pläne, Wohnen, Arbeit, Reisen, kurze Nachrichten.',info:'Original: Lesen 60 Min · Hören 40 Min · Schreiben 45 Min · Sprechen 12 Min',tasks:[
+ {id:'a2l1',p:'L',t:'Tarea 1 – Ein persönlicher Brief',i:'Lies den Brief und wähle die richtige Antwort.',type:'mc',
+  text:`Querida Sofía:
+¿Cómo estás? Perdona por no escribirte antes, pero estas semanas han sido muy intensas. Como sabes, el mes pasado empecé a trabajar en una agencia de viajes en Granada. Al principio fue difícil porque no conocía a nadie, pero mis compañeros son muy simpáticos y ahora estoy muy contenta. El fin de semana pasado fuimos todos juntos a la Alpujarra: hicimos una ruta por la montaña y comimos en un pueblo precioso.
+Lo único malo es el piso: es pequeño y muy ruidoso, así que estoy buscando otro más cerca del centro.
+¿Por qué no vienes a visitarme en mayo? Hay una fiesta muy bonita, las Cruces, y te puedo enseñar la Alhambra. Mi nuevo número es el 655 210 987.
+Escríbeme pronto. Un abrazo muy fuerte,
+Elena`,
+  qs:[{q:'¿Por qué no escribió Elena antes?',o:['Ha tenido mucho trabajo y muchos cambios','Estuvo de vacaciones','Estuvo enferma']},{q:'¿Cómo se sintió Elena al principio en Granada?',o:['Un poco sola','Muy contenta','Muy cansada']},
+  {q:'¿Qué hizo el fin de semana pasado?',o:['Una excursión por la montaña','Visitó la Alhambra','Buscó un piso']},{q:'¿Qué problema tiene Elena?',o:['Su piso es pequeño y hay ruido','Su trabajo es aburrido','No tiene amigos']},
+  {q:'¿Qué le propone a Sofía?',o:['Visitarla en mayo','Trabajar en la agencia','Llamarla por la noche']}]},
+ {id:'a2l2',p:'L',t:'Tarea 2 – Kurze Informationstexte',i:'Lies die kurzen Texte und wähle jeweils die richtige Aussage.',type:'mc',
+  qs:[{tx:'Gimnasio Activa: este mes, si te apuntas con un amigo, los dos pagáis solo la mitad de la cuota durante tres meses.',q:'Según el anuncio…',o:['pagas la mitad si te apuntas con otra persona','el gimnasio es gratis durante tres meses','los amigos pagan el doble']},
+  {tx:'Aviso: debido a las obras en la estación, los trenes a Cádiz saldrán desde el andén 5 hasta el viernes. Disculpen las molestias.',q:'Según el aviso…',o:['los trenes salen de otro andén','los trenes a Cádiz no funcionan','la estación está cerrada el viernes']},
+  {tx:'Restaurante La Huerta. Menú del día 12 €: primer plato, segundo plato, postre y bebida. De lunes a viernes, de 13:00 a 16:00. Fines de semana, solo carta.',q:'El menú del día…',o:['incluye bebida','se puede tomar el sábado','cuesta 16 euros']},
+  {tx:'Se alquila habitación en piso compartido, cerca de la universidad. 350 € al mes con gastos incluidos. No se admiten animales.',q:'Según el anuncio…',o:['el precio incluye la luz y el agua','se puede vivir con un perro','la habitación está lejos de la universidad']},
+  {tx:'Biblioteca Central: a partir del 1 de octubre, el horario de los sábados será de 10:00 a 14:00. Los domingos permanecerá cerrada.',q:'Según el texto…',o:['el sábado se puede ir por la mañana','la biblioteca abre los domingos por la mañana','la biblioteca cierra en octubre']}]},
+ {id:'a2h1',p:'H',t:'Tarea 1/2 – Gespräche und Durchsagen',i:'Hör jeden Text (zweimal möglich) und wähle die richtige Antwort.',type:'mc',
+  qs:[{au:['¿Qué tal el fin de semana?','Fatal. El sábado llovió todo el día y no pudimos ir a la playa. Al final nos quedamos en casa viendo películas.'],q:'¿Qué hicieron el sábado?',o:['Vieron películas en casa','Fueron a la playa','Fueron al cine']},
+  {au:['Atención, señores pasajeros: el vuelo IB 3420 con destino Lisboa tiene un retraso de cuarenta minutos. La nueva hora de salida es a las once y cuarto.'],q:'¿A qué hora sale ahora el vuelo?',o:['A las 11:15','A las 10:35','A las 11:40']},
+  {au:['¿Has estado alguna vez en México?','Sí, estuve hace dos años con mi hermana. Me encantó la comida, aunque para mí era un poco picante.'],q:'¿Qué le pareció la comida?',o:['Le gustó, pero picaba un poco','No le gustó nada','Era muy cara']},
+  {au:['Hoy en Madrid tendremos cielos nublados por la mañana y sol por la tarde, con temperaturas máximas de veinticinco grados. Mañana, en cambio, se esperan lluvias.'],q:'¿Qué tiempo hará mañana?',o:['Lloverá','Hará sol','Nevará']},
+  {au:['Mamá, ¿puedo ir a casa de Lucía después del colegio?','Vale, pero tienes que volver antes de las ocho para cenar.'],q:'¿Cuándo tiene que volver?',o:['Antes de las ocho','Después de cenar','A las seis']},
+  {au:['¿Vas a venir a la fiesta de Jorge?','No sé... Mañana tengo un examen muy importante, así que creo que voy a quedarme estudiando.'],q:'¿Qué va a hacer probablemente?',o:['Estudiar','Ir a la fiesta','Hacer un examen hoy']}]},
+ {id:'a2h2',p:'H',t:'Tarea 3 – Gespräch: Wer sagt was?',i:'Hör das Gespräch zwischen Ana und Luis (zweimal möglich). Auf wen trifft die Aussage zu – Ana, Luis oder niemanden?',type:'who',who:['Ana','Luis','Ninguno'],
+  audio:['Luis: Ana, ¿qué tal tu viaje a Asturias?','Ana: ¡Genial! Estuvimos una semana. Hizo un tiempo estupendo, aunque el agua del mar estaba muy fría.','Luis: Yo fui a Asturias hace tres años, pero llovió casi todos los días.','Ana: ¡Qué pena! Nosotros alquilamos un coche y visitamos muchos pueblos.','Luis: Yo prefiero viajar en tren, no me gusta conducir. ¿Y qué comisteis?','Ana: Mucho pescado y, claro, fabada. A mí me encanta.','Luis: A mí la fabada no me gusta mucho, prefiero el queso. Este verano quiero ir a Galicia.','Ana: Pues yo este verano me quedo en casa, tengo que trabajar.'],
+  qs:[{q:'Tuvo buen tiempo en Asturias.',a:'Ana'},{q:'No le gusta conducir.',a:'Luis'},{q:'Comió marisco en Galicia.',a:'Ninguno'},{q:'Le encanta la fabada.',a:'Ana'},{q:'Quiere viajar a Galicia este verano.',a:'Luis'},{q:'Va a trabajar en verano.',a:'Ana'},{q:'Fue a Asturias en tren el año pasado.',a:'Ninguno'}]},
+ {id:'a2e1',p:'E',t:'Tarea 1 – Auf eine Nachricht antworten',i:'Deine Freundin Clara schreibt dir. Antworte ihr (60–70 Wörter).',type:'write',min:60,max:70,
+  input:'¡Hola! El sábado es mi cumpleaños y voy a hacer una fiesta en mi casa a las nueve. ¿Puedes venir? Si quieres, puedes traer a tu pareja. ¿Me ayudas a preparar la comida por la tarde? Un abrazo, Clara',
+  chk:['Begrüßung und Dank für die Einladung','Ob du kommst (und mit wem)','Antwort auf die Frage nach der Hilfe','Frage, was du mitbringen sollst','Verabschiedung'],
+  model:'¡Hola, Clara! Muchas gracias por la invitación. ¡Claro que voy a tu fiesta! Voy a ir con mi pareja, Julia, porque también tiene muchas ganas de verte. Por la tarde puedo ayudarte con la comida: llego a tu casa a las cinco, ¿vale? ¿Quieres que lleve algo? Puedo llevar una tarta o unas bebidas. ¡Nos vemos el sábado! Un abrazo, Tomás'},
+ {id:'a2e2',p:'E',t:'Tarea 2 – Vom letzten Urlaub erzählen',i:'Erzähl von deinem letzten Urlaub (70–80 Wörter): Wo warst du, mit wem, was hast du gemacht, was hat dir am besten gefallen und was nicht? Benutze die Vergangenheit (pretérito indefinido).',type:'write',min:70,max:80,
+  chk:['Wo du warst und wann','Mit wem du dort warst','Mindestens zwei Aktivitäten in der Vergangenheit','Was dir am besten gefallen hat','Was dir nicht gefallen hat'],
+  model:'El verano pasado fui a Mallorca con mi familia. Estuvimos diez días en un pequeño hotel cerca de la playa. Por las mañanas nadamos en el mar y por las tardes visitamos algunos pueblos de la isla. Un día alquilamos un barco y vimos unas cuevas preciosas. Lo que más me gustó fue la comida, sobre todo el pescado. Lo único malo fue el calor: a mediodía no se podía salir del hotel.'},
+ {id:'a2o1',p:'O',t:'Tarea 1 – Kurzvortrag: Mein Alltag',i:'Sprich 2–3 Minuten über deinen Alltag. Hör dir danach die Musterantwort an und bewerte dich selbst.',type:'oral',
+  pts:['Wo du wohnst und wie deine Wohnung ist','Deine Arbeit oder dein Studium','Ein normaler Tag (Uhrzeiten)','Was du am Wochenende machst','Etwas, das du letzte Woche gemacht hast (Vergangenheit)','Deine Pläne (ir a + Infinitiv)'],
+  model:['Vivo en un piso en el centro de Stuttgart. Es pequeño, pero muy luminoso y tiene un balcón.','Trabajo como ingeniero en una empresa de coches.','Normalmente me levanto a las seis y media, desayuno y voy a la oficina en tren. Trabajo hasta las cinco.','Los fines de semana salgo con mis amigos o voy a la montaña.','La semana pasada fui a un concierto de música latina y me gustó muchísimo.','El próximo verano voy a viajar a España para practicar mi español.']},
+ {id:'a2o2',p:'O',t:'Tarea 3 – Gespräch in einem Geschäft',i:'Stell dir vor, du bist in einem Bekleidungsgeschäft. Sprich deine Sätze laut: Grüße, frag nach einer Jacke in deiner Größe, nach dem Preis und ob du sie anprobieren kannst. Vergleiche dann mit dem Musterdialog.',type:'oral',
+  pts:['Begrüßung','Nach einem Artikel und einer Größe fragen','Nach dem Preis fragen','Fragen, ob man anprobieren kann','Kaufen oder höflich ablehnen'],
+  model:['Buenos días. Estoy buscando una chaqueta de invierno.','¿La tienen en la talla mediana?','¿Cuánto cuesta esta chaqueta negra?','¿Puedo probármela? ¿Dónde están los probadores?','Me queda muy bien. Me la llevo. ¿Puedo pagar con tarjeta?']}]},
+{lv:'B1',d:'Selbstständige Sprachverwendung: Meinungen begründen, Erfahrungen und Pläne, Zeitungs- und Radiotexte.',info:'Original: Lesen 70 Min · Hören 40 Min · Schreiben 60 Min · Sprechen 15 Min',tasks:[
+ {id:'b1l1',p:'L',t:'Tarea 4 – Ein Zeitungsartikel',i:'Lies den Artikel und wähle die richtige Antwort.',type:'mc',
+  text:`Vivir en un pueblo: la nueva opción de muchos jóvenes
+Durante años, los pueblos pequeños de España han perdido habitantes porque los jóvenes se marchaban a las ciudades para estudiar y trabajar. Sin embargo, en los últimos años esta tendencia ha empezado a cambiar. Gracias a internet y al teletrabajo, cada vez más personas de entre 25 y 40 años deciden dejar la ciudad y vivir en el campo.
+Es el caso de Irene, diseñadora gráfica de 31 años, que hace dos años se mudó de Madrid a un pueblo de Soria de apenas 300 habitantes. «En Madrid pagaba casi la mitad de mi sueldo por un piso muy pequeño. Aquí tengo una casa con jardín y trabajo desde casa para los mismos clientes», explica. Lo que más valora es la tranquilidad y el contacto con la naturaleza, aunque reconoce que no todo es fácil: el médico solo viene dos días a la semana y para ir al cine tiene que conducir casi una hora.
+Algunos ayuntamientos ofrecen ayudas para atraer a nuevos vecinos, como casas de alquiler a bajo precio o espacios de trabajo compartido con buena conexión a internet. Los expertos creen que esta tendencia puede ayudar a mantener vivos muchos pueblos, pero advierten de que hacen falta más servicios, como escuelas y transporte público, para que los nuevos habitantes decidan quedarse.`,
+  qs:[{q:'Según el texto, antes los jóvenes se iban de los pueblos…',o:['para estudiar y trabajar en la ciudad','porque las casas eran caras','porque no había internet']},{q:'¿Qué ha hecho posible el cambio de tendencia?',o:['Internet y el teletrabajo','Las ayudas de los bancos','El aumento de los sueldos']},
+  {q:'Irene se mudó al pueblo porque…',o:['en Madrid la vivienda era muy cara','perdió su trabajo en Madrid','su familia vive en Soria']},{q:'¿Qué inconveniente menciona Irene?',o:['Algunos servicios son limitados o están lejos','Tiene menos clientes','No tiene buena conexión a internet']},
+  {q:'Algunos ayuntamientos…',o:['ofrecen alquileres baratos y espacios de trabajo','regalan casas a los jóvenes','prohíben el teletrabajo']},{q:'Según los expertos, para que la gente se quede hacen falta…',o:['más servicios públicos','más turistas','más tiendas']}]},
+ {id:'b1l2',p:'L',t:'Tarea 5 – Lückentext (Grammatik)',i:'Wähle für jede Lücke die richtige Form.',type:'mc',
+  text:`Querido Marcos:
+Te escribo para contarte que por fin ___(1) el examen de conducir. ¡Estoy tan contento! Cuando ___(2) el resultado, llamé enseguida a mis padres. Ahora quiero comprarme un coche, pero mi madre dice que es mejor que ___(3) un poco más de dinero primero. Creo que tiene razón. Si ___(4) dinero suficiente en verano, haremos un viaje juntos por la costa. ¿Qué te parece? Espero que ___(5) bien y que nos ___(6) pronto.
+Un abrazo,
+Dani`,
+  qs:[{q:'(1)',o:['he aprobado','aprobaba','aprobaré'],h:'„por fin“ + abgeschlossene, gerade passierte Handlung → pretérito perfecto.'},{q:'(2)',o:['vi','veía','he visto'],h:'Einmaliges Ereignis in der Vergangenheit (llamé) → indefinido.'},
+  {q:'(3)',o:['ahorre','ahorro','ahorrar'],h:'„es mejor que“ verlangt den Subjuntivo.'},{q:'(4)',o:['tengo','tenga','tuviera'],h:'Realer Bedingungssatz: si + Präsens, Hauptsatz im Futur.'},
+  {q:'(5)',o:['estés','estás','estar'],h:'„espero que“ verlangt den Subjuntivo.'},{q:'(6)',o:['veamos','vemos','veremos'],h:'Ebenfalls nach „espero que“ → Subjuntivo.'}]},
+ {id:'b1h1',p:'H',t:'Tarea 4 – Ein Radiointerview',i:'Hör das Interview (zweimal möglich) und wähle die richtige Antwort.',type:'mc',
+  audio:['Hoy está con nosotros Javier Ruiz, que ha creado una aplicación para compartir comida. Javier, ¿cómo surgió la idea?','Pues trabajaba en un supermercado y veía que cada noche tirábamos muchísima comida en buen estado. Me pareció absurdo.','¿Y cómo funciona la aplicación?','Muy sencillo: las tiendas y los restaurantes publican los productos que no han vendido y los usuarios pueden recogerlos a mitad de precio antes de que cierren.','¿Ha tenido éxito?','Sí, empezamos en Valencia hace tres años con diez tiendas y hoy colaboramos con más de dos mil en toda España.','¿Y cuáles son sus planes?','Queremos llegar a Portugal el año que viene y también trabajar con colegios, para enseñar a los niños a no desperdiciar comida.'],
+  qs:[{q:'¿Dónde trabajaba Javier antes?',o:['En un supermercado','En un restaurante','En un colegio']},{q:'¿Qué le molestaba?',o:['Que se tiraba comida en buen estado','Que la comida era cara','Que había poca comida']},
+  {q:'Con la aplicación, los usuarios…',o:['compran comida más barata antes del cierre','reciben comida gratis en casa','venden su propia comida']},{q:'¿Dónde empezó el proyecto?',o:['En Valencia','En Madrid','En Portugal']},
+  {q:'¿Con cuántas tiendas colaboran hoy?',o:['Con más de dos mil','Con diez','Con doscientas']},{q:'¿Qué quieren hacer en el futuro?',o:['Llegar a Portugal y trabajar con colegios','Abrir supermercados','Vender la empresa']}]},
+ {id:'b1e1',p:'E',t:'Tarea 1 – Beschwerde an ein Hotel',i:'Du warst ein Wochenende in einem Hotel und warst nicht zufrieden. Schreib eine E-Mail an das Hotel (100–120 Wörter).',type:'write',min:100,max:120,
+  chk:['Formelle Anrede (Estimados señores:)','Wann du dort warst','Mindestens zwei Probleme beschrieben','Wie du dich gefühlt hast','Welche Lösung du erwartest','Formeller Schluss (Atentamente, …)'],
+  model:'Estimados señores: Les escribo porque el fin de semana pasado, del 14 al 16 de marzo, me alojé en su hotel y no quedé satisfecho. En primer lugar, la habitación no estaba limpia cuando llegamos y tuvimos que esperar más de una hora. Además, el aire acondicionado no funcionaba y por la noche hacía mucho calor. Lo comuniqué en la recepción, pero nadie vino a arreglarlo. Me sentí muy decepcionado, porque había elegido su hotel por sus buenas opiniones. Por todo ello, les pido que me devuelvan una parte del dinero o que me ofrezcan una noche gratis en mi próxima visita. Quedo a la espera de su respuesta. Atentamente, Tomás Weber'},
+ {id:'b1o1',p:'O',t:'Tarea 1 – Präsentation: Eine wichtige Erfahrung',i:'Sprich 2–3 Minuten über eine Erfahrung, die dein Leben verändert hat. Hör dir danach die Musterantwort an.',type:'oral',
+  pts:['Was passiert ist und wann','Wo und mit wem','Wie du dich gefühlt hast','Was sich danach verändert hat','Deine Meinung / was du gelernt hast','Verbindungswörter (primero, después, sin embargo, por eso …)'],
+  model:['Una experiencia que cambió mi vida fue el año que pasé trabajando en Chile.','Primero tuve mucho miedo, porque no conocía a nadie y mi español no era muy bueno.','Sin embargo, mis compañeros me ayudaron mucho y poco a poco me sentí como en casa.','Allí aprendí a ser más paciente y a ver las cosas desde otra perspectiva.','Por eso, cuando volví a Alemania, decidí seguir estudiando español y viajar más.','Creo que vivir en otro país es la mejor manera de aprender una lengua y de conocerse a uno mismo.']}]}];
+const EKEY='spanisch-exam-v1';let EX={};try{EX=JSON.parse(localStorage.getItem(EKEY)||'{}')||{}}catch(e){EX={}}
+const saveEX=()=>{try{localStorage.setItem(EKEY,JSON.stringify(EX))}catch(e){}queueSync()};
+let exLv=null,exT=null,exSt=null;
+const exBest=id=>EX[id]?EX[id].best||0:0;
+function exLevelStats(L){const per={};for(const p of 'LHEO'){const ts=L.tasks.filter(t=>t.p===p);per[p]=ts.length?Math.round(ts.reduce((a,t)=>a+exBest(t.id),0)/ts.length):null}
+ const all=Math.round(L.tasks.reduce((a,t)=>a+exBest(t.id),0)/L.tasks.length);
+ const g1=Math.round(((per.L||0)+(per.E||0))/2),g2=Math.round(((per.H||0)+(per.O||0))/2);return{per,all,g1,g2,pass:g1>=60&&g2>=60,done:L.tasks.filter(t=>EX[t.id]).length}}
+const bar=(pc,cls='')=>`<span class="prog ${cls}"><i style="width:${pc||0}%"></i></span>`;
+const mixIdx=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wcount=s=>(s.trim().match(/\S+/g)||[]).length;
+function drawExam(){const el=$('exam');
+ if(!exLv){el.innerHTML=`<p class="meta" style="margin-top:0">Übungsaufgaben im Format der DELE-Prüfungen (Instituto Cervantes) – eigene Aufgaben, keine Originalprüfungen. Der Balken zeigt deinen Durchschnitt aus den besten Ergebnissen aller Aufgaben eines Niveaus.</p>
+  <div class="exlv">${EXAM.map(L=>{const s=exLevelStats(L);return`<button class="exc" data-lv="${L.lv}"><span class="exh"><b>${L.lv}</b><span class="expc">${s.all} %</span></span>${bar(s.all,'big')}
+  <span class="meta">${esc(L.d)}</span><span class="exsk">${'LHEO'.split('').map(p=>`<span><span class="meta">${EXP[p]}</span>${bar(s.per[p])}</span>`).join('')}</span>
+  <span class="meta">${s.done} von ${L.tasks.length} Aufgaben bearbeitet · ${s.done?(s.pass?'<b class="ok">würde bestehen</b>':'noch nicht bestanden'):'noch nicht begonnen'}</span></button>`}).join('')}</div>
+  <details style="margin-top:16px"><summary>Wie wird bewertet?</summary><p class="meta">Wie im echten DELE zählen zwei Gruppen: Lesen + Schreiben und Hören + Sprechen. Bestanden ist, wer in jeder Gruppe mindestens 60 % erreicht (30 von 50 Punkten). Lesen und Hören werden automatisch ausgewertet, Schreiben und Sprechen bewertest du anhand einer Checkliste selbst und vergleichst mit einer Musterlösung.</p></details>`;
+  el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{exLv=EXAM.find(L=>L.lv===b.dataset.lv);exT=null;drawExam();window.scrollTo(0,0)});return}
+ const L=exLv;
+ if(!exT){const s=exLevelStats(L);el.innerHTML=`<div class="bar"><button class="btn ghost small" id="exBack">← Alle Niveaus</button></div>
+  <div class="card" style="text-align:left;display:block"><h2 style="margin:0 0 6px;font:800 30px Outfit,sans-serif">Niveau ${L.lv} <span class="expc">${s.all} %</span></h2>${bar(s.all,'big')}
+  <p class="meta">${esc(L.d)}<br>${esc(L.info)}</p>
+  <div class="exgr"><span>Lesen + Schreiben: <b>${s.g1} %</b></span><span>Hören + Sprechen: <b>${s.g2} %</b></span><span>${s.pass?'<b class="ok">✓ würde bestehen</b>':'bestanden ab 60 % in beiden Gruppen'}</span></div></div>
+  ${'LHEO'.split('').map(p=>{const ts=L.tasks.filter(t=>t.p===p);if(!ts.length)return'';return`<h3 class="exp">${EXP[p]} <span class="meta">· ${EXPE[p]}</span></h3>
+   ${ts.map(t=>`<button class="ext" data-t="${t.id}"><span><b>${esc(t.t)}</b><span class="meta">${EX[t.id]?`Bestes Ergebnis: ${exBest(t.id)} %`:'noch nicht bearbeitet'}</span></span>${bar(exBest(t.id))}</button>`).join('')}`}).join('')}`;
+  $('exBack').onclick=()=>{exLv=null;drawExam()};
+  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{exT=L.tasks.find(t=>t.id===b.dataset.t);exSt={done:false,ans:{},plays:{},ord:{}};drawExam();window.scrollTo(0,0)});return}
+ const t=exT,st=exSt;
+ const audioBtn=(key,lines)=>`<button class="btn ghost small exau" data-au="${key}">▶ Anhören${st.plays[key]?` (${st.plays[key]}×)`:''}</button>`;
+ let body='';
+ if(t.text)body+=`<div class="extx">${esc(t.text).replace(/\n/g,'<br>')}</div>`;
+ if(t.input)body+=`<div class="extx"><span class="meta">Nachricht:</span><br>${esc(t.input)}</div>`;
+ if(t.audio)body+=`<div class="exaudio">${audioBtn('main',t.audio)}${st.done?`<div class="extx small">${t.audio.map(esc).join('<br>')}</div>`:''}</div>`;
+ if(t.type==='mc'){body+=t.qs.map((q,i)=>{if(!st.ord[i])st.ord[i]=mixIdx(q.o.length);const pick=st.ans[i];
+   return`<div class="exq"><div class="exn">${i+1}</div><div>${q.tx?`<div class="extx small">${esc(q.tx)}</div>`:''}${q.au?`<div>${audioBtn('q'+i,q.au)}${st.done?`<div class="extx small">${q.au.map(esc).join('<br>')}</div>`:''}</div>`:''}
+   <div class="exqq">${esc(q.q)}</div><div class="exopts">${st.ord[i].map(k=>{const cls=st.done?(k===0?'gok':pick===k?'gno':''):(pick===k?'sel':'');
+    return`<button class="btn ghost exo ${cls}" data-q="${i}" data-k="${k}" ${st.done?'disabled':''}>${esc(q.o[k])}</button>`}).join('')}</div>${st.done&&q.h?`<div class="meta">${esc(q.h)}</div>`:''}</div></div>`}).join('')}
+ if(t.type==='match'){body+=`<div class="exitems">${t.items.map(([k,v])=>`<div class="exitem"><b>${k}</b> ${esc(v)}</div>`).join('')}</div>`+
+  t.qs.map((q,i)=>`<div class="exq"><div class="exn">${i+1}</div><div><div class="exqq">${esc(q.q)}</div><select data-mq="${i}" ${st.done?'disabled':''}><option value="">– wählen –</option>${t.items.map(([k])=>`<option ${st.ans[i]===k?'selected':''}>${k}</option>`).join('')}</select>
+  ${st.done?`<span class="${st.ans[i]===q.a?'ok':'bad'}" style="margin-left:8px">${st.ans[i]===q.a?'✓':'✗ richtig: '+q.a}</span>`:''}</div></div>`).join('')}
+ if(t.type==='who'){body+=t.qs.map((q,i)=>`<div class="exq"><div class="exn">${i+1}</div><div><div class="exqq">${esc(q.q)}</div><div class="exopts">${t.who.map(w=>{const cls=st.done?(w===q.a?'gok':st.ans[i]===w?'gno':''):(st.ans[i]===w?'sel':'');
+  return`<button class="btn ghost exo ${cls}" data-wq="${i}" data-w="${esc(w)}" ${st.done?'disabled':''}>${esc(w)}</button>`}).join('')}</div></div></div>`).join('')}
+ if(t.type==='form'){body+=`<div class="exform">${t.fields.map(([l,m],i)=>`<label for="exf${i}">${esc(l)}</label><div><input type="text" id="exf${i}" value="${esc(st.ans[i]||'')}" ${st.done?'readonly':''}>${st.done?`<div class="meta">Beispiel: ${esc(m)}</div>`:''}</div>`).join('')}</div>`}
+ if(t.type==='write'){const v=st.ans.text||'',n=wcount(v);body+=`<textarea id="exw" rows="7" placeholder="Schreib hier auf Spanisch …" ${st.done?'readonly':''}>${esc(v)}</textarea>
+  <div class="meta" id="exwc">${n} Wörter · Ziel ${t.min}–${t.max}</div><div class="keys" id="exKeys"></div>
+  <div class="exchk"><b>Checkliste – was hast du geschrieben?</b>${t.chk.map((c,i)=>`<label><input type="checkbox" data-ck="${i}" ${st.ans['c'+i]?'checked':''} ${st.done?'disabled':''}> ${esc(c)}</label>`).join('')}</div>
+  ${st.done?`<div class="extx"><span class="meta">Musterlösung:</span><br>${esc(t.model)} <button class="say" data-exsay="model">🔊</button></div>`:''}`}
+ if(t.type==='oral'){body+=`<div class="extx"><b>Diese Punkte solltest du ansprechen:</b><ul>${t.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><span class="meta">Tipp: Sprich laut, am besten mit Timer (2–3 Minuten). Danach die Musterantwort anhören.</span></div>
+  <div class="exaudio"><button class="btn ghost small" data-exsay="model">▶ Musterantwort anhören</button> <button class="btn ghost small" id="exShow">${st.showModel?'Mustertext ausblenden':'Mustertext anzeigen'}</button></div>
+  ${st.showModel?`<div class="extx">${t.model.map(esc).join('<br>')}</div>`:''}
+  <div class="exchk"><b>Selbsteinschätzung – was hast du gesagt?</b>${t.pts.map((c,i)=>`<label><input type="checkbox" data-ck="${i}" ${st.ans['c'+i]?'checked':''} ${st.done?'disabled':''}> ${esc(c)}</label>`).join('')}</div>`}
+ const res=st.done?`<div class="fb ${st.pc>=60?'ok':'bad'}" style="text-align:center">${st.pc} %${st.detail?` – ${esc(st.detail)}`:''}${st.newBest?' · neuer Bestwert':''}</div>`:'';
+ el.innerHTML=`<div class="bar"><button class="btn ghost small" id="exBack">← ${L.lv}</button><span class="meta">${L.lv} · ${EXP[t.p]}</span></div>
+ <div class="card" style="text-align:left;display:block"><div class="meta">${EXPE[t.p]}</div><h2 style="margin:2px 0 6px;font:700 24px Outfit,sans-serif">${esc(t.t)}</h2><p class="meta" style="font-size:16px">${esc(t.i)}</p>
+ ${body}${res}<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">${st.done?`<button class="btn" id="exAgain">Nochmal</button><button class="btn ghost" id="exList">Zur Übersicht ${L.lv}</button>`:`<button class="btn" id="exEval">Auswerten</button>`}</div></div>`;
+ $('exBack').onclick=()=>{exT=null;drawExam()};
+ el.querySelectorAll('[data-au]').forEach(b=>b.onclick=()=>{const k=b.dataset.au,lines=k==='main'?t.audio:t.qs[+k.slice(1)].au;st.plays[k]=(st.plays[k]||0)+1;
+  speak(lines.map(x=>[t.type==='who'?x:x,'es']));b.textContent=`▶ Anhören (${st.plays[k]}×)`});
+ el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{st.ans[+b.dataset.q]=+b.dataset.k;drawExamKeep()});
+ el.querySelectorAll('[data-wq]').forEach(b=>b.onclick=()=>{st.ans[+b.dataset.wq]=b.dataset.w;drawExamKeep()});
+ el.querySelectorAll('[data-mq]').forEach(s=>s.onchange=()=>{st.ans[+s.dataset.mq]=s.value});
+ el.querySelectorAll('[id^="exf"]').forEach(x=>x.oninput=()=>{st.ans[+x.id.slice(3)]=x.value});
+ el.querySelectorAll('[data-ck]').forEach(x=>x.onchange=()=>{st.ans['c'+x.dataset.ck]=x.checked});
+ el.querySelectorAll('[data-exsay]').forEach(b=>b.onclick=()=>speak((Array.isArray(t.model)?t.model:[t.model]).map(x=>[x,'es'])));
+ if($('exShow'))$('exShow').onclick=()=>{st.showModel=!st.showModel;drawExamKeep()};
+ if($('exw')){keys($('exKeys'),()=>$('exw'));$('exw').oninput=()=>{st.ans.text=$('exw').value;const n=wcount(st.ans.text);$('exwc').textContent=`${n} Wörter · Ziel ${t.min}–${t.max}`}}
+ if($('exEval'))$('exEval').onclick=()=>{let pc=0,detail='';
+  if(t.type==='mc'){const r=t.qs.filter((q,i)=>st.ans[i]===0).length;pc=Math.round(r*100/t.qs.length);detail=`${r} von ${t.qs.length} richtig`}
+  else if(t.type==='match'||t.type==='who'){const r=t.qs.filter((q,i)=>st.ans[i]===q.a).length;pc=Math.round(r*100/t.qs.length);detail=`${r} von ${t.qs.length} richtig`}
+  else if(t.type==='form'){const r=t.fields.filter((f,i)=>{const v=(st.ans[i]||'').trim();return i===6?wcount(v)>=4:v.length>=2}).length;pc=Math.round(r*100/t.fields.length);detail=`${r} von ${t.fields.length} Feldern sinnvoll ausgefüllt`}
+  else if(t.type==='write'){const n=wcount(st.ans.text||'');if(!n){toast('Schreib zuerst deinen Text.');return}
+   const ck=t.chk.filter((c,i)=>st.ans['c'+i]).length,len=n>=t.min*.85&&n<=t.max*1.15?1:n>=t.min*.6?.5:0;pc=Math.round((ck/t.chk.length)*80+len*20);detail=`${ck} von ${t.chk.length} Punkten · ${n} Wörter`}
+  else if(t.type==='oral'){const ck=t.pts.filter((c,i)=>st.ans['c'+i]).length;pc=Math.round(ck*100/t.pts.length);detail=`${ck} von ${t.pts.length} Punkten angesprochen`}
+  const old=exBest(t.id);st.done=true;st.pc=pc;st.detail=detail;st.newBest=!!EX[t.id]&&pc>old;EX[t.id]={best:Math.max(old,pc),last:pc,t:Date.now()};saveEX();drawExam()};
+ if($('exAgain'))$('exAgain').onclick=()=>{exSt={done:false,ans:{},plays:{},ord:{}};drawExam()};
+ if($('exList'))$('exList').onclick=()=>{exT=null;drawExam()}}
+function drawExamKeep(){const y=window.scrollY;drawExam();window.scrollTo(0,y)}
+
 /* ---------- Konjugieren ---------- */
 let vv=null,lastIn=null;
 function nextVerb(pick){let n=pick&&VERBS.find(v=>v.es===pick.es);if(!n)do{n=VERBS[Math.floor(Math.random()*VERBS.length)]}while(VERBS.length>1&&n===vv);vv=n;
@@ -1196,17 +1407,17 @@ function drawList(){const q=norm($('q').value),now=Date.now();
  $('tb').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=S[b.dataset.back];if(!s)return;/* komplett von vorn: nur „1 Min“ frei, sofort fällig */delete s.m;s.i=0;s.lv=0;s.d=Date.now();save();stats();drawList()});
  $('tb').querySelectorAll('[data-tback]').forEach(b=>b.onclick=()=>{TS[b.dataset.tback]={c:0,m:0,i:0,lv:0,t:Date.now()};saveTS();drawList()})}
 $('q').oninput=drawList;
-$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS,ss:SS,gr:GS});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
-$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}if(d.ss&&typeof d.ss==='object'){SS=d.ss;saveSS()}if(d.gr&&typeof d.gr==='object'){GS=d.gr;saveGS()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
+$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS,ss:SS,gr:GS,ex:EX});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
+$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}if(d.ss&&typeof d.ss==='object'){SS=d.ss;saveSS()}if(d.gr&&typeof d.gr==='object'){GS=d.gr;saveGS()}if(d.ex&&typeof d.ex==='object'){EX=d.ex;saveEX()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
 let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textContent='Wirklich? Nochmal klicken';setTimeout(()=>{rstArm=false;$('rst').textContent='Alles zurücksetzen'},4000);return}
- S={};TS={};SS={};GS={};SY.resetAt=Date.now();saveSY();save();saveTS();saveSS();saveGS();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
+ S={};TS={};SS={};GS={};EX={};SY.resetAt=Date.now();saveSY();save();saveTS();saveSS();saveGS();saveEX();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
 
 /* ---------- Navigation ---------- */
 let view='cards';
 function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
- ['books','cards','type','sent','verbs','gram','list'].forEach(x=>$('v-'+x).hidden=x!==v);
- $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent'||v==='gram';
- if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='gram')drawGram();if(v==='list')drawList()}
+ ['books','cards','type','sent','verbs','gram','exam','list'].forEach(x=>$('v-'+x).hidden=x!==v);
+ $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent'||v==='gram'||v==='exam';
+ if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='gram')drawGram();if(v==='exam')drawExam();if(v==='list')drawList()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{menu(false);show(t.dataset.v)});
 function menu(o){$('mPan').hidden=!o;$('mBtn').setAttribute('aria-expanded',o)}
 $('mBtn').onclick=e=>{e.stopPropagation();menu($('mPan').hidden)};
@@ -1244,11 +1455,14 @@ function merge(R){let up=false;const rs=R.s||{},rb=Array.isArray(R.books)?R.book
  for(const k of new Set([...Object.keys(SS),...Object.keys(rss)])){const l=SS[k],r=rss[k];const w=l&&r?((l.t||0)>=(r.t||0)?l:r):(l||r);
   if((w.t||0)<resetAt)continue;sout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
  for(const k in rss)if(!sout[k])up=true;
+ const rex=(R.ex&&typeof R.ex==='object')?R.ex:{},xout={};
+ for(const k of new Set([...Object.keys(EX),...Object.keys(rex)])){const l=EX[k],r=rex[k];const w=l&&r?{...((l.t||0)>=(r.t||0)?l:r),best:Math.max(l.best||0,r.best||0)}:(l||r);
+  if((w.t||0)<resetAt)continue;xout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
  const rgr=(R.gr&&typeof R.gr==='object')?R.gr:{},gout={};
  for(const k of new Set([...Object.keys(GS),...Object.keys(rgr)])){const l=GS[k],r=rgr[k];const w=l&&r?((l.t||0)>=(r.t||0)?{...l,best:Math.max(l.best||0,r.best||0)}:{...r,best:Math.max(l.best||0,r.best||0)}):(l||r);
   if((w.t||0)<resetAt)continue;gout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
- const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS)||JSON.stringify(sout)!==JSON.stringify(SS)||JSON.stringify(gout)!==JSON.stringify(GS);
- TS=tout;SS=sout;GS=gout;try{localStorage.setItem(GKEY,JSON.stringify(GS));localStorage.setItem(TKEY,JSON.stringify(TS));localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}
+ const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS)||JSON.stringify(sout)!==JSON.stringify(SS)||JSON.stringify(gout)!==JSON.stringify(GS)||JSON.stringify(xout)!==JSON.stringify(EX);
+ TS=tout;SS=sout;GS=gout;EX=xout;try{localStorage.setItem(EKEY,JSON.stringify(EX));localStorage.setItem(GKEY,JSON.stringify(GS));localStorage.setItem(TKEY,JSON.stringify(TS));localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}
  S=out;MY=books;for(const k in SNAP)delete SNAP[k];for(const k in S)SNAP[k]=ser(S[k]);for(const k in BSNAP)delete BSNAP[k];for(const b of MY)BSNAP[b.t]=bser(b);
  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}
  return{up,changed}}
@@ -1259,7 +1473,7 @@ async function syncNow(){if(!SY.tok)return;if(syBusy){syAgain=true;return}syBusy
    if(f){let c=f.content;if(f.truncated)c=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{R=JSON.parse(c||'{}')}catch(e){R={}}}}
   const{up,changed}=merge(R);
   if(changed){rebuild();stats();if(view==='list')drawList();else if(view==='books')drawBooks();else if(view==='cards'&&!shown)nextCard()}
-  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,ss:SS,gr:GS,resetAt:SY.resetAt,bdel:SY.bdel})}}});
+  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,ss:SS,gr:GS,ex:EX,resetAt:SY.resetAt,bdel:SY.bdel})}}});
   if(!SY.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Spanisch üben – Lernfortschritt',public:false,files:JSON.parse(body).files})});SY.gist=g.id}
   else if(up)await gh('/gists/'+SY.gist,{method:'PATCH',body});
   SY.last=Date.now();SY.err=''}
