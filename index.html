@@ -71,7 +71,7 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
-.recres{flex-basis:100%;text-align:center}.recres:empty{display:none}.asr{font-size:17px}.asr.mid{color:#b7791f}
+.recres{flex-basis:100%;text-align:center}.recres:empty{display:none}.asr{font-size:17px}.asr.mid,.mid{color:#b7791f}.apscore{margin-top:6px}.apscore:empty{display:none}
 .ipa{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
 .asrp{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px}
 .recbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
@@ -910,7 +910,7 @@ let cjLast=null;function drawCard(){const fc=$('fc'),same=cjLast===cur&&shown&&c
  fc.innerHTML=`<div class="meta">${esc(cur.c)} · ${s?'Wiederholung':'neu'}${vb&&(shown||!de)?irrTag(vb):''}</div>
   <div class="big">${esc(q)} ${de?'':'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>'}</div>
   ${shown?'':hintHTML(a)}
-  ${shown?`<hr><div class="ans">${esc(a)} ${de?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div>${recBox('c:'+cur.id,cur.es,6)}
+  ${shown?`<hr><div class="ans">${esc(a)} ${de?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div><div class="meta apscore" id="apScore">${apLine(cur.id)}</div>${recBox('c:'+cur.id,cur.es,6)}
   ${cur.note?`<div class="meta" style="margin-top:6px;font-size:16px">${esc(cur.note)}</div>`:''}
   ${FORMS.has(cur.es)?`<div class="meta" style="margin-top:6px">Im Buch als: ${FORMS.get(cur.es).map(x=>'„'+esc(x)+'“').join(', ')}</div>`:''}
   ${cur.ex?`<div class="meta" style="margin-top:8px">Im Buch: „${esc(cur.ex)}“</div>`:''}
@@ -1394,7 +1394,7 @@ function recBox(key,text,maxSec=15){return `<div class="recbox" data-rk="${esc(k
  <button type="button" class="btn ghost small" data-ract="slow">▶ Langsam</button>
  <button type="button" class="btn small rec" data-ract="rec">🎤 Nachsprechen</button>
  <button type="button" class="btn ghost small" data-ract="me" ${RECS.has(key)?'':'disabled'}>▶ Ich</button>
- <button type="button" class="btn ghost small" data-ract="ab" ${RECS.has(key)?'':'disabled'}>▶ Original + ich</button><div class="recres">${ASRRES.get(key)||''}</div></div>`}
+ <button type="button" class="btn ghost small" data-ract="ab" ${RECS.has(key)?'':'disabled'}>▶ Original + ich</button><div class="recres">${ASRRES.get(key)||''}</div>${wSet.model==='off'?`<button type="button" class="btn ghost small asron" data-ract="asron">Aussprache automatisch bewerten (Whisper, einmalig ca. 80 MB)</button>`:''}</div>`}
 function recUI(){document.querySelectorAll('.recbox').forEach(b=>{const k=b.dataset.rk,on=recOn===k,has=RECS.has(k);
  const r=b.querySelector('[data-ract="rec"]');r.textContent=on?'■ Stopp':has?'🎤 Nochmal':'🎤 Nachsprechen';r.classList.toggle('recording',on);
  b.querySelector('[data-ract="me"]').disabled=!has||on;b.querySelector('[data-ract="ab"]').disabled=!has||on})}
@@ -1416,6 +1416,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract
  if(a==='slow')speak([[t,'es']],{slow:true});
  else if(a==='rec')recStart(k,+box.dataset.rmax||15);
  else if(a==='me'){stopSpeech();recPlay(k)}
+ else if(a==='asron'){wSet.model='base';saveW();document.querySelectorAll('.asron').forEach(x=>x.remove());
+  const res=box.querySelector('.recres');if(RECB.has(k)){asrCheck(k);return}
+  res.innerHTML='<span class="meta">Lade Whisper …</span>';loadASR(pc=>{res.innerHTML=`<span class="meta">Lade Whisper … ${pc} %</span>`}).then(()=>{res.innerHTML='<span class="meta">Bereit – tippe auf 🎤 und sprich das Wort.</span>'}).catch(e=>{res.innerHTML=`<span class="bad">Laden fehlgeschlagen: ${esc(String(e&&e.message||e).slice(0,100))}</span>`})}
  else if(a==='ab'){if(recAudio)recAudio.pause();await speak([[t,'es']]);await new Promise(r=>setTimeout(r,250));recPlay(k)}},true);
 
 /* Automatische Prüfung mit Whisper (transformers.js, läuft lokal im Browser) */
@@ -1448,6 +1451,8 @@ async function asrCheck(key){if(wSet.model==='off')return;const blob=RECB.get(ke
   const wr=c.total?c.good/c.total:0,score=Math.round(100*(sim==null?wr:(wr*.5+sim*.5)));
   setRes(`<div class="asr ${score>=85?'ok':score>=60?'mid':'bad'}"><b>${score} %</b> · verstanden: „${esc(heard)}“</div>
   ${c.perfect?'':`<div class="sdiff" style="font-size:17px">${c.html}</div>`}${sim!=null&&sim<1?`<div class="meta ipa">Laute Ziel: /${esc(pe)}/<br>Laute gehört: /${esc(ph)}/</div>`:''}`);
+  if(key.startsWith('c:')){const id=key.slice(2),o=PR['a:'+id];PR['a:'+id]={best:Math.max(o?o.best||0:0,score),last:score,t:Date.now()};savePR();
+   const el=document.getElementById('apScore');if(el)el.innerHTML=apLine(id)}
   if(key.startsWith('p:')){const w=key.slice(2),r=score>=90?2:score>=65?1:0;PR['s:'+w]={r,t:Date.now(),auto:score};savePR();
    document.querySelectorAll(`[data-prr="${CSS.escape(w)}"]`).forEach(x=>x.classList.toggle('sel',+x.dataset.v===r))}}
  catch(e){setRes(`<span class="bad">Automatische Prüfung fehlgeschlagen: ${esc(String(e&&e.message||e).slice(0,120))}</span>`)}
@@ -1486,6 +1491,7 @@ const PRT=[
  pairs:[],say:['casa','leche','libro','mucho','Uruguay','aeropuerto','euro','bueno','idea']}];
 const PKEY2='spanisch-pron-v1';let PR={};try{PR=JSON.parse(localStorage.getItem(PKEY2)||'{}')||{}}catch(e){PR={}}
 const savePR=()=>{try{localStorage.setItem(PKEY2,JSON.stringify(PR))}catch(e){}queueSync()};
+const apLine=id=>{const a=PR['a:'+id];return a?`Aussprache: zuletzt <b class="${a.last>=85?'ok':a.last>=60?'mid':'bad'}">${a.last} %</b> · bestes ${a.best} %`:''};
 const prRate=w=>PR['s:'+w]?PR['s:'+w].r:null;
 function prStats(T){const q=T.pairs.length?(PR['q:'+T.id]?PR['q:'+T.id].best:0):null;const r=T.say.map(prRate).filter(x=>x!=null);
  const sayPc=Math.round(T.say.reduce((a,w)=>a+(prRate(w)||0),0)*50/T.say.length);
