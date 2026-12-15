@@ -839,7 +839,7 @@ function drawBooks(){document.body.classList.remove('hasnav');$('bList').hidden=
   ${rtr&&hasTr?`<p class="prose tr">${b.p.map(x=>esc(x[1]||'')).join(' ')}</p>`:''}
   <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div></div>
   ${opts(hasTr)}
-  <nav class="rnav" aria-label="Vorlesen"><button class="btn" id="rAll">🔊 Ganzes Buch vorlesen</button><button class="btn ghost" id="rStop">■ Stopp</button></nav>`;
+  <nav class="rnav" aria-label="Vorlesen"><button class="btn" id="rAll">🔊 Alles vorlesen</button><button class="btn ghost" id="rStop">■ Stopp</button></nav>`;
   $('rAll').onclick=()=>speak(b.p.flatMap(partsFor));
   $('rStop').onclick=stopSpeech;
  }else{
@@ -857,6 +857,16 @@ function drawBooks(){document.body.classList.remove('hasnav');$('bList').hidden=
  if($('rTr'))$('rTr').onclick=()=>{rtr=!rtr;drawBooks()};
  $('rLearn').onclick=()=>learnBook(rb);$('rWrite').onclick=()=>{sNew=0;fillSBook();$('sBook').value=all()[rb].t;show('sent')};
  $('bRead').querySelectorAll('.w').forEach(x=>x.onclick=()=>{$('bRead').querySelectorAll('.w').forEach(y=>y.classList.remove('sel'));x.classList.add('sel');wordInfo(x.dataset.f,b)})}
+/* Wischgesten: dir = -1 (nach links) oder +1 (nach rechts) */
+function onSwipe(el,fn){let x0=0,y0=0,t0=0,ok=false;
+ el.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();ok=!e.target.closest('input,textarea,select,.seg,.recbox')},{passive:true});
+ el.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<700)fn(dx<0?-1:1)},{passive:true})}
+function slideIn(el,dir){if(!el||!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;el.animate([{transform:`translateX(${dir*-40}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'})}
+onSwipe($('bRead'),d=>{if(rb===null||rfull)return;const b=all()[rb];
+ if(d<0){if(rp<b.p.length-1){rp++;drawBooks();slideIn($('bRead').querySelector('.rpage'),-1)}else{rb=null;drawBooks()}}
+ else if(rp>0){rp--;drawBooks();slideIn($('bRead').querySelector('.rpage'),1)}});
+onSwipe($('fc'),d=>{if(cur&&!shown&&d<0)flip()});
 function wordInfo(f,b){const wi=$('wi');if(!f)return;say(f);
  if(NAMES[f]){wi.innerHTML=`<b>${esc(f)}</b> – ${esc(NAMES[f])}`;return}
  const g=gloss(f,b);
