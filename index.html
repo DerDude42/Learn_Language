@@ -71,6 +71,9 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.recres{flex-basis:100%;text-align:center}.recres:empty{display:none}.asr{font-size:17px}.asr.mid{color:#b7791f}
+.ipa{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+.asrp{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px}
 .recbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
 .recbox .rec{background:var(--bad)}.recbox .rec.recording{animation:recp 1s infinite}
 @keyframes recp{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.recbox .rec.recording{animation:none}}
@@ -1385,13 +1388,13 @@ function drawExamKeep(){const y=window.scrollY;drawExam();window.scrollTo(0,y)}
 
 /* ---------- Aussprache: Aufnehmen & Vergleichen, Laut-Training ---------- */
 /* Mikrofon-Aufnahme (nur über GitHub Pages / https, nicht in der Claude-Vorschau) */
-const RECS=new Map();let recOn=null,recMR=null,recStream=null,recTimer=null,recAudio=null;
+const RECS=new Map(),RECB=new Map();let recOn=null,recMR=null,recStream=null,recTimer=null,recAudio=null;
 const recSupported=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 function recBox(key,text,maxSec=15){return `<div class="recbox" data-rk="${esc(key)}" data-rt="${esc(text)}" data-rmax="${maxSec}">
  <button type="button" class="btn ghost small" data-ract="slow">▶ Langsam</button>
  <button type="button" class="btn small rec" data-ract="rec">🎤 Nachsprechen</button>
  <button type="button" class="btn ghost small" data-ract="me" ${RECS.has(key)?'':'disabled'}>▶ Ich</button>
- <button type="button" class="btn ghost small" data-ract="ab" ${RECS.has(key)?'':'disabled'}>▶ Original + ich</button></div>`}
+ <button type="button" class="btn ghost small" data-ract="ab" ${RECS.has(key)?'':'disabled'}>▶ Original + ich</button><div class="recres">${ASRRES.get(key)||''}</div></div>`}
 function recUI(){document.querySelectorAll('.recbox').forEach(b=>{const k=b.dataset.rk,on=recOn===k,has=RECS.has(k);
  const r=b.querySelector('[data-ract="rec"]');r.textContent=on?'■ Stopp':has?'🎤 Nochmal':'🎤 Nachsprechen';r.classList.toggle('recording',on);
  b.querySelector('[data-ract="me"]').disabled=!has||on;b.querySelector('[data-ract="ab"]').disabled=!has||on})}
@@ -1403,8 +1406,8 @@ async function recStart(key,maxSec){if(!recSupported()){toast('Aufnehmen geht in
  const chunks=[];recMR=new MediaRecorder(recStream);recOn=key;recUI();
  recMR.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
  recMR.onstop=()=>{try{recStream.getTracks().forEach(t=>t.stop())}catch(e){}const old=RECS.get(key);if(old)URL.revokeObjectURL(old);
-  if(chunks.length)RECS.set(key,URL.createObjectURL(new Blob(chunks,{type:recMR.mimeType||'audio/webm'})));recOn=null;recUI();
-  if(RECS.has(key))recPlay(key)};
+  if(chunks.length){const bl=new Blob(chunks,{type:recMR.mimeType||'audio/webm'});RECB.set(key,bl);RECS.set(key,URL.createObjectURL(bl))}recOn=null;recUI();
+  if(RECS.has(key)){recPlay(key);asrCheck(key)}};
  recMR.start();recTimer=setTimeout(recStop,maxSec*1000)}
 function recPlay(key){return new Promise(res=>{const u=RECS.get(key);if(!u)return res();try{if(recAudio)recAudio.pause();recAudio=new Audio(u);recAudio.onended=res;recAudio.onerror=res;
  const p=recAudio.play();if(p&&p.catch)p.catch(()=>res())}catch(e){res()}})}
@@ -1414,6 +1417,49 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract
  else if(a==='rec')recStart(k,+box.dataset.rmax||15);
  else if(a==='me'){stopSpeech();recPlay(k)}
  else if(a==='ab'){if(recAudio)recAudio.pause();await speak([[t,'es']]);await new Promise(r=>setTimeout(r,250));recPlay(k)}},true);
+
+/* Automatische Prüfung mit Whisper (transformers.js, läuft lokal im Browser) */
+const TF_URL='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
+const WKEY='spanisch-whisper-v1',WMODELS={tiny:['onnx-community/whisper-tiny','Klein – schnell, ca. 40 MB'],base:['onnx-community/whisper-base','Mittel – genauer, ca. 80 MB']};
+let wSet={model:'off',loaded:[]};try{Object.assign(wSet,JSON.parse(localStorage.getItem(WKEY)||'{}'))}catch(e){}
+const saveW=()=>{try{localStorage.setItem(WKEY,JSON.stringify(wSet))}catch(e){}};
+const ASRRES=new Map();let ASR=null,asrFor=null,asrP=null,asrBusy=false;
+function loadASR(onp){const m=wSet.model;if(m==='off')return Promise.reject(new Error('aus'));if(ASR&&asrFor===m)return Promise.resolve(ASR);if(asrP&&asrFor===m)return asrP;
+ asrFor=m;ASR=null;asrP=(async()=>{const T=await import(TF_URL);T.env.allowLocalModels=false;const files={};
+  const pipe=await T.pipeline('automatic-speech-recognition',WMODELS[m][0],{device:'wasm',progress_callback:x=>{if(x&&x.file&&x.total){files[x.file]=[x.loaded||0,x.total];
+   const L=Object.values(files).reduce((a,f)=>a+f[0],0),Tt=Object.values(files).reduce((a,f)=>a+f[1],0);onp&&onp(Math.round(L*100/Tt),Tt)}}});
+  ASR=pipe;if(!wSet.loaded.includes(m)){wSet.loaded.push(m);saveW()}return pipe})();asrP.catch(()=>{asrP=null;asrFor=null});return asrP}
+async function to16k(blob){unlockAudio();const buf=await actx.decodeAudioData(await blob.arrayBuffer());const n=Math.max(1,Math.ceil(buf.duration*16000));
+ const oc=new OfflineAudioContext(1,n,16000),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();return (await oc.startRendering()).getChannelData(0)}
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+async function phonList(t){await loadLibs();const j=await phonemes(prep(t).replace(/[.,;:!?¿¡"«»]/g,' '),'es');return j.phonemes.flat().filter(p=>p.trim()&&!/^[.,;:!?ˈˌ]$/.test(p))}
+async function asrCheck(key){if(wSet.model==='off')return;const blob=RECB.get(key),box=document.querySelector(`.recbox[data-rk="${CSS.escape(key)}"]`);if(!blob||!box)return;
+ const target=box.dataset.rt,setRes=h=>{ASRRES.set(key,h);document.querySelectorAll(`.recbox[data-rk="${CSS.escape(key)}"] .recres`).forEach(x=>x.innerHTML=h)};
+ if(asrBusy){setRes('<span class="meta">Prüfung läuft noch …</span>');return}asrBusy=true;
+ try{setRes(`<span class="meta">${ASR&&asrFor===wSet.model?'Prüfe Aussprache …':'Lade Whisper und prüfe …'}</span>`);await new Promise(r=>setTimeout(r,30));
+  const [asr,pcm]=await Promise.all([loadASR(pc=>setRes(`<span class="meta">Lade Whisper … ${pc} %</span>`)),to16k(blob)]);
+  let rms=0;for(let i=0;i<pcm.length;i++)rms+=pcm[i]*pcm[i];rms=Math.sqrt(rms/pcm.length);
+  if(pcm.length<16000*.3||rms<.004){setRes('<span class="bad">Kaum etwas zu hören – bitte näher ans Mikrofon und deutlich sprechen.</span>');return}
+  const out=await asr(pcm,{language:'spanish',task:'transcribe'});const heard=String(out&&out.text||'').trim();
+  if(!heard){setRes('<span class="bad">Nichts erkannt – versuch es noch einmal.</span>');return}
+  const c=sCompare(target,heard);let sim=null,pe='',ph='';
+  try{const [a,b]=await Promise.all([phonList(target),phonList(heard)]);sim=1-lev(a,b)/Math.max(a.length,b.length,1);pe=a.join('');ph=b.join('')}catch(e){}
+  const wr=c.total?c.good/c.total:0,score=Math.round(100*(sim==null?wr:(wr*.5+sim*.5)));
+  setRes(`<div class="asr ${score>=85?'ok':score>=60?'mid':'bad'}"><b>${score} %</b> · verstanden: „${esc(heard)}“</div>
+  ${c.perfect?'':`<div class="sdiff" style="font-size:17px">${c.html}</div>`}${sim!=null&&sim<1?`<div class="meta ipa">Laute Ziel: /${esc(pe)}/<br>Laute gehört: /${esc(ph)}/</div>`:''}`);
+  if(key.startsWith('p:')){const w=key.slice(2),r=score>=90?2:score>=65?1:0;PR['s:'+w]={r,t:Date.now(),auto:score};savePR();
+   document.querySelectorAll(`[data-prr="${CSS.escape(w)}"]`).forEach(x=>x.classList.toggle('sel',+x.dataset.v===r))}}
+ catch(e){setRes(`<span class="bad">Automatische Prüfung fehlgeschlagen: ${esc(String(e&&e.message||e).slice(0,120))}</span>`)}
+ finally{asrBusy=false}}
+function asrPanel(){return`<div class="asrp"><b>Automatische Prüfung (Whisper)</b>
+ <span class="meta">Erkennt deine Aufnahme lokal im Browser und vergleicht Wörter und Laute mit dem Vorbild. Das Modell wird einmal geladen und danach im Browser gespeichert.</span>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="wModel"><option value="off">Aus</option>${Object.entries(WMODELS).map(([k,v])=>`<option value="${k}">${esc(v[1])}</option>`).join('')}</select>
+ <button class="btn small" id="wLoad" type="button">Jetzt laden</button><span class="meta" id="wStat">${wSet.model==='off'?'aus':ASR&&asrFor===wSet.model?'bereit':wSet.loaded.includes(wSet.model)?'gespeichert – lädt beim ersten Prüfen':'noch nicht geladen'}</span></div></div>`}
+function bindAsrPanel(){if(!$('wModel'))return;$('wModel').value=wSet.model;$('wLoad').hidden=wSet.model==='off'||(ASR&&asrFor===wSet.model);
+ $('wModel').onchange=()=>{wSet.model=$('wModel').value;saveW();drawPron()};
+ $('wLoad').onclick=async()=>{$('wLoad').disabled=true;try{await loadASR((pc,t)=>{$('wStat').textContent=`lädt … ${pc} %${t?' von '+Math.round(t/1048576)+' MB':''}`});$('wStat').textContent='bereit';$('wLoad').hidden=true}
+  catch(e){$('wStat').textContent='Laden fehlgeschlagen: '+String(e&&e.message||e).slice(0,100)}$('wLoad').disabled=false}}
 
 /* Laut-Themen: Regel, Hörunterscheidung (Minimalpaare), Nachsprechen */
 const PRT=[
@@ -1456,7 +1502,7 @@ function drawPron(){const el=$('pron');
   <div class="gtopics">${PRT.map(T=>{const s=prStats(T);return`<button class="gtc" data-pt="${T.id}"><b>${esc(T.t)}</b><span class="meta">${esc(T.s)}</span>${bar(s.all)}
   <span class="meta">${s.q!=null?`Hören: ${s.q} % · `:''}Sprechen: ${s.done}/${T.say.length} geübt</span></button>`}).join('')}
   <button class="gtc" data-pt="own"><b>Eigene Wörter und Sätze</b><span class="meta">aus deinen gelernten Karten und den Büchern</span><span class="meta">10 zufällige zum Nachsprechen</span></button></div>
-  ${recSupported()?'':'<p class="meta">Hinweis: In dieser Ansicht ist kein Mikrofon verfügbar. Öffne die App über GitHub Pages, um dich aufzunehmen.</p>'}`;
+  ${asrPanel()}${recSupported()?'':'<p class="meta">Hinweis: In dieser Ansicht ist kein Mikrofon verfügbar. Öffne die App über GitHub Pages, um dich aufzunehmen.</p>'}`;bindAsrPanel();
   el.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{prT=b.dataset.pt==='own'?'own':PRT.find(T=>T.id===b.dataset.pt);prQ=null;if(prT==='own')prOwn=prOwnList();drawPron();window.scrollTo(0,0)});return}
  if(prT==='own'){el.innerHTML=`<div class="bar"><button class="btn ghost small" id="prBack">← Alle Laute</button><button class="btn ghost small" id="prNew">Neue Auswahl</button></div>
   <div class="card" style="text-align:left;display:block"><h2 style="margin:0 0 6px;font:700 24px Outfit,sans-serif">Eigene Wörter und Sätze</h2>

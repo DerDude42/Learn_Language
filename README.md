@@ -9,7 +9,7 @@ https://derdude42.github.io/Learn_Language/
 - **Schreiben:** Wörter tippen, Sondertasten für á é í ó ú ñ ü ¿ ¡.
 - **Sätze schreiben:** ganze Sätze aus den Büchern als Übersetzung (Deutsch → Spanisch) oder Diktat, mit Markierung falscher Wörter und eigenem Wiederholungsplan.
 - **Konjugieren:** Präsens, regelmäßige und wichtige unregelmäßige Verben.
-- **Aussprache:** 8 Laut-Themen (r/rr, Betonung, ñ, s/z/c, j/g, ll/y, b/v/d, Vokale) mit Regel, Hörtest mit Minimalpaaren und Nachsprechen; Mikrofon-Aufnahme mit Vergleich „Original + ich“ und langsamer Wiedergabe, auch auf Karten, im Leser und bei mündlichen Prüfungsaufgaben.
+- **Aussprache:** 8 Laut-Themen (r/rr, Betonung, ñ, s/z/c, j/g, ll/y, b/v/d, Vokale) mit Regel, Hörtest mit Minimalpaaren und Nachsprechen; Mikrofon-Aufnahme mit Vergleich „Original + ich“, langsamer Wiedergabe und optionaler automatischer Prüfung mit Whisper (transformers.js, lokal im Browser; Wort- und Lautvergleich), auch auf Karten, im Leser und bei mündlichen Prüfungsaufgaben.
 - **Prüfung (DELE-Format):** eigene Übungsaufgaben für A1, A2 und B1 im Format der DELE-Prüfungen (Lesen, Hören, Schreiben, Sprechen) mit Fortschrittsbalken je Niveau und Bestehens-Schätzung nach DELE-Regel (je Gruppe mind. 60 %). Keine Originalaufgaben des Instituto Cervantes.
 - **Grammatik:** 10 Themen für Anfänger (Artikel, Mehrzahl, Adjektive, ser/estar, Präsens, Verneinung, Fragen, gustar, hay/está, Besitz) mit Erklärung, Beispielen zum Anhören und Übungen.
 - **Wortliste:** Suche, Lernstand, Fortschritt sichern/übertragen.
