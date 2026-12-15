@@ -71,6 +71,13 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 .empty{padding:30px 10px;color:var(--soft)}
 [hidden]{display:none!important}
 .btn:disabled{opacity:.4;cursor:default}
+.recbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.recbox .rec{background:var(--bad)}.recbox .rec.recording{animation:recp 1s infinite}
+@keyframes recp{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.recbox .rec.recording{animation:none}}
+.prrow{border-top:1px dashed var(--line);padding:10px 0}.prw{display:flex;align-items:center;gap:8px;font-size:20px}
+.prrow .recbox{justify-content:flex-start}.prrate{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.prrate .sel{background:var(--blue);color:#fff}
+.prpairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:8px 0}.prpairs>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .exlv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .exc{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;cursor:pointer;font:16px "Source Sans 3",sans-serif}
 .exc:hover{border-color:var(--blue)}.exh{display:flex;justify-content:space-between;align-items:baseline}.exh b{font:800 34px Outfit,sans-serif}
@@ -227,6 +234,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <button class="tab" role="tab" data-v="sent" aria-selected="false">Sätze schreiben</button>
     <button class="tab" role="tab" data-v="verbs" aria-selected="false">Konjugieren</button>
     <button class="tab" role="tab" data-v="gram" aria-selected="false">Grammatik</button>
+    <button class="tab" role="tab" data-v="pron" aria-selected="false">Aussprache</button>
     <button class="tab" role="tab" data-v="exam" aria-selected="false">Prüfung</button>
     <button class="tab" role="tab" data-v="list" aria-selected="false">Wortliste</button>
   </nav>
@@ -326,6 +334,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </section>
 
   <section id="v-gram" hidden><div id="gram"></div></section>
+  <section id="v-pron" hidden><div id="pron"></div></section>
   <section id="v-exam" hidden><div id="exam"></div></section>
 
   <section id="v-list" hidden>
@@ -647,9 +656,9 @@ let actx=null,curSrc=null;
 function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state!=='running')actx.resume()}catch(e){}}
 document.addEventListener('pointerdown',unlockAudio,true);document.addEventListener('keydown',unlockAudio,true);
 const ACACHE=new Map();
-function synth(text,voice){const k=voice+'|'+text;if(ACACHE.has(k))return ACACHE.get(k);
+function synth(text,voice,slow){const k=voice+'|'+(slow?'slow|':'')+text;if(ACACHE.has(k))return ACACHE.get(k);
  const p=synthLock.then(async()=>{const {cfg,s}=await session(voice);const ids=toIds(await phonemes(text,cfg.espeak.voice),cfg),i=cfg.inference;
-  const o=await s.run({input:new ORT.Tensor('int64',ids,[1,ids.length]),input_lengths:new ORT.Tensor('int64',[ids.length]),scales:new ORT.Tensor('float32',[i.noise_scale,i.length_scale,i.noise_w]),
+  const o=await s.run({input:new ORT.Tensor('int64',ids,[1,ids.length]),input_lengths:new ORT.Tensor('int64',[ids.length]),scales:new ORT.Tensor('float32',[i.noise_scale,i.length_scale*(slow?1.45:1),i.noise_w]),
    ...(Object.keys(cfg.speaker_id_map||{}).length?{sid:new ORT.Tensor('int64',[cfg.speaker_id_map[vSpk(voice)]??0])}:{})});
   unlockAudio();const d=o.output.data,b=actx.createBuffer(1,d.length,cfg.audio.sample_rate);b.copyToChannel(d instanceof Float32Array?d:Float32Array.from(d),0);return b});
  synthLock=p.catch(()=>{});ACACHE.set(k,p);p.catch(()=>ACACHE.delete(k));if(ACACHE.size>300)ACACHE.delete(ACACHE.keys().next().value);return p}
@@ -657,22 +666,22 @@ function synth(text,voice){const k=voice+'|'+text;if(ACACHE.has(k))return ACACHE
 function prewarm(text,l='es'){if(!pReady(l))return;const t=prep(text);if(t)setTimeout(()=>synth(t,l==='de'?PV.de:PV.es).catch(()=>{}),250)}
 function playBuf(buf,tok){return new Promise(res=>{if(tok!==spTok||!actx)return res();
  try{const src=actx.createBufferSource();src.buffer=buf;src.connect(actx.destination);curSrc=src;src.onended=()=>{if(curSrc===src)curSrc=null;res()};src.start()}catch(e){res()}})}
-function browserSay(text,l,tok){return new Promise(res=>{if(tok!==spTok||!hasTTS())return res();
- try{pickVoice();const u=new SpeechSynthesisUtterance(text);u.lang=l==='de'?'de-DE':'es-ES';const v=l==='de'?vDE:vES;if(v)u.voice=v;u.rate=l==='de'?1:.9;
+function browserSay(text,l,tok,slow){return new Promise(res=>{if(tok!==spTok||!hasTTS())return res();
+ try{pickVoice();const u=new SpeechSynthesisUtterance(text);u.lang=l==='de'?'de-DE':'es-ES';const v=l==='de'?vDE:vES;if(v)u.voice=v;u.rate=slow?.6:(l==='de'?1:.9);
   let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
   setTimeout(fin,Math.max(4000,text.length*180))}catch(e){res()}})}
 let spTok=0,warned=false;
 function stopSpeech(){spTok++;try{speechSynthesis.cancel()}catch(e){}try{if(curSrc)curSrc.stop()}catch(e){}curSrc=null}
 /* parts: [[text,'es'|'de'], …] – werden nacheinander gesprochen */
-async function speak(parts){if(vmode==='off')return;stopSpeech();const tok=spTok;unlockAudio();
+async function speak(parts,opt={}){if(vmode==='off')return;stopSpeech();const tok=spTok;unlockAudio();
  const list=parts.map(([t,l])=>[prep(t),l]).filter(x=>x[0]);
  if(vmode==='piper'&&!pReady('es')&&list.some(x=>x[1]==='es')&&!warned){warned=true;toast('Natürliche Stimme ist noch nicht geladen – im Menü unter „Stimme“ laden. Bis dahin spricht die Browserstimme.')}
- const job=([t,l])=>pReady(l)?synth(t,l==='de'?PV.de:PV.es):null;
+ const job=([t,l])=>pReady(l)?synth(t,l==='de'?PV.de:PV.es,opt.slow):null;
  let next=list.length?job(list[0]):null;
  for(let i=0;i<list.length;i++){if(tok!==spTok)return;const [t,l]=list[i],cur=next;next=i+1<list.length?job(list[i+1]):null;
   if(cur){try{await playBuf(await cur,tok);continue}catch(e){if(tok===spTok)toast('Natürliche Stimme fehlgeschlagen – Browserstimme springt ein.')}}
   if(!hasTTS()){if(tok===spTok)toast('Dieser Browser hat keine Sprachausgabe.');return}
-  await browserSay(t,l,tok)}}
+  await browserSay(t,l,tok,opt.slow)}}
 const say=t=>speak([[t,'es']]);
 
 /* Menü: Stimme */
@@ -808,7 +817,7 @@ function drawBooks(){$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
   $('rAll').onclick=()=>speak(b.p.flatMap(partsFor));
   $('rStop').onclick=stopSpeech;
  }else{
-  $('bRead').innerHTML=`${head}<div class="card" style="min-height:340px"><div class="page">${wordsHTML(pg[0])}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}<hr>
+  $('bRead').innerHTML=`${head}<div class="card" style="min-height:340px"><div class="page">${wordsHTML(pg[0])}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}${recBox('r:'+b.t+'|'+rp,pg[0],12)}<hr>
   <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
   <button class="btn ghost" id="rPrev" ${rp?'':'disabled'}>Zurück</button><button class="btn ghost" id="rSay">Vorlesen</button>
@@ -898,7 +907,7 @@ let cjLast=null;function drawCard(){const fc=$('fc'),same=cjLast===cur&&shown&&c
  fc.innerHTML=`<div class="meta">${esc(cur.c)} · ${s?'Wiederholung':'neu'}${vb&&(shown||!de)?irrTag(vb):''}</div>
   <div class="big">${esc(q)} ${de?'':'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>'}</div>
   ${shown?'':hintHTML(a)}
-  ${shown?`<hr><div class="ans">${esc(a)} ${de?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div>
+  ${shown?`<hr><div class="ans">${esc(a)} ${de?'<button class="say" id="sp" aria-label="Vorlesen">🔊</button>':''}</div>${recBox('c:'+cur.id,cur.es,6)}
   ${cur.note?`<div class="meta" style="margin-top:6px;font-size:16px">${esc(cur.note)}</div>`:''}
   ${FORMS.has(cur.es)?`<div class="meta" style="margin-top:6px">Im Buch als: ${FORMS.get(cur.es).map(x=>'„'+esc(x)+'“').join(', ')}</div>`:''}
   ${cur.ex?`<div class="meta" style="margin-top:8px">Im Buch: „${esc(cur.ex)}“</div>`:''}
@@ -1343,6 +1352,7 @@ function drawExam(){const el=$('exam');
   <div class="exchk"><b>Checkliste – was hast du geschrieben?</b>${t.chk.map((c,i)=>`<label><input type="checkbox" data-ck="${i}" ${st.ans['c'+i]?'checked':''} ${st.done?'disabled':''}> ${esc(c)}</label>`).join('')}</div>
   ${st.done?`<div class="extx"><span class="meta">Musterlösung:</span><br>${esc(t.model)} <button class="say" data-exsay="model">🔊</button></div>`:''}`}
  if(t.type==='oral'){body+=`<div class="extx"><b>Diese Punkte solltest du ansprechen:</b><ul>${t.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><span class="meta">Tipp: Sprich laut, am besten mit Timer (2–3 Minuten). Danach die Musterantwort anhören.</span></div>
+  <div class="meta" style="margin-top:8px">Nimm deine Antwort auf (max. 3 Minuten) und vergleiche sie mit der Musterantwort:</div>${recBox('ex:'+t.id,t.model.join(' '),180)}
   <div class="exaudio"><button class="btn ghost small" data-exsay="model">▶ Musterantwort anhören</button> <button class="btn ghost small" id="exShow">${st.showModel?'Mustertext ausblenden':'Mustertext anzeigen'}</button></div>
   ${st.showModel?`<div class="extx">${t.model.map(esc).join('<br>')}</div>`:''}
   <div class="exchk"><b>Selbsteinschätzung – was hast du gesagt?</b>${t.pts.map((c,i)=>`<label><input type="checkbox" data-ck="${i}" ${st.ans['c'+i]?'checked':''} ${st.done?'disabled':''}> ${esc(c)}</label>`).join('')}</div>`}
@@ -1372,6 +1382,114 @@ function drawExam(){const el=$('exam');
  if($('exAgain'))$('exAgain').onclick=()=>{exSt={done:false,ans:{},plays:{},ord:{}};drawExam()};
  if($('exList'))$('exList').onclick=()=>{exT=null;drawExam()}}
 function drawExamKeep(){const y=window.scrollY;drawExam();window.scrollTo(0,y)}
+
+/* ---------- Aussprache: Aufnehmen & Vergleichen, Laut-Training ---------- */
+/* Mikrofon-Aufnahme (nur über GitHub Pages / https, nicht in der Claude-Vorschau) */
+const RECS=new Map();let recOn=null,recMR=null,recStream=null,recTimer=null,recAudio=null;
+const recSupported=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+function recBox(key,text,maxSec=15){return `<div class="recbox" data-rk="${esc(key)}" data-rt="${esc(text)}" data-rmax="${maxSec}">
+ <button type="button" class="btn ghost small" data-ract="slow">▶ Langsam</button>
+ <button type="button" class="btn small rec" data-ract="rec">🎤 Nachsprechen</button>
+ <button type="button" class="btn ghost small" data-ract="me" ${RECS.has(key)?'':'disabled'}>▶ Ich</button>
+ <button type="button" class="btn ghost small" data-ract="ab" ${RECS.has(key)?'':'disabled'}>▶ Original + ich</button></div>`}
+function recUI(){document.querySelectorAll('.recbox').forEach(b=>{const k=b.dataset.rk,on=recOn===k,has=RECS.has(k);
+ const r=b.querySelector('[data-ract="rec"]');r.textContent=on?'■ Stopp':has?'🎤 Nochmal':'🎤 Nachsprechen';r.classList.toggle('recording',on);
+ b.querySelector('[data-ract="me"]').disabled=!has||on;b.querySelector('[data-ract="ab"]').disabled=!has||on})}
+function recStop(){if(recMR&&recMR.state!=='inactive')recMR.stop();clearTimeout(recTimer)}
+async function recStart(key,maxSec){if(!recSupported()){toast('Aufnehmen geht in diesem Browser bzw. in dieser Ansicht nicht – öffne die App über GitHub Pages.');return}
+ if(recOn){recStop();return}stopSpeech();
+ try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+ catch(e){toast('Kein Zugriff aufs Mikrofon – bitte im Browser erlauben.');return}
+ const chunks=[];recMR=new MediaRecorder(recStream);recOn=key;recUI();
+ recMR.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ recMR.onstop=()=>{try{recStream.getTracks().forEach(t=>t.stop())}catch(e){}const old=RECS.get(key);if(old)URL.revokeObjectURL(old);
+  if(chunks.length)RECS.set(key,URL.createObjectURL(new Blob(chunks,{type:recMR.mimeType||'audio/webm'})));recOn=null;recUI();
+  if(RECS.has(key))recPlay(key)};
+ recMR.start();recTimer=setTimeout(recStop,maxSec*1000)}
+function recPlay(key){return new Promise(res=>{const u=RECS.get(key);if(!u)return res();try{if(recAudio)recAudio.pause();recAudio=new Audio(u);recAudio.onended=res;recAudio.onerror=res;
+ const p=recAudio.play();if(p&&p.catch)p.catch(()=>res())}catch(e){res()}})}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract]');if(!b)return;const box=b.closest('.recbox');if(!box)return;e.preventDefault();e.stopPropagation();
+ const k=box.dataset.rk,t=box.dataset.rt,a=b.dataset.ract;
+ if(a==='slow')speak([[t,'es']],{slow:true});
+ else if(a==='rec')recStart(k,+box.dataset.rmax||15);
+ else if(a==='me'){stopSpeech();recPlay(k)}
+ else if(a==='ab'){if(recAudio)recAudio.pause();await speak([[t,'es']]);await new Promise(r=>setTimeout(r,250));recPlay(k)}},true);
+
+/* Laut-Themen: Regel, Hörunterscheidung (Minimalpaare), Nachsprechen */
+const PRT=[
+{id:'rr',t:'r und rr',s:'pero – perro',rule:'Ein einfaches <b>r</b> zwischen Vokalen ist ein einziger kurzer Zungenschlag (fast wie „d“ in schnell gesprochenem „Rader“). <b>rr</b> sowie <b>r</b> am Wortanfang oder nach l, n, s werden <b>gerollt</b> – mehrere Schläge mit der Zungenspitze. Tipp: „tr-tr-tr“ schnell sagen, dann das t weglassen.',
+ pairs:[['pero','aber','perro','Hund'],['caro','teuer','carro','Wagen'],['cero','null','cerro','Hügel'],['para','für','parra','Weinrebe'],['coro','Chor','corro','Kreis']],
+ say:['perro','carro','rojo','Roberto','arriba','Enrique','pero','caro','tres','pronto']},
+{id:'acc',t:'Betonung',s:'papa – papá',rule:'Endet ein Wort auf <b>Vokal, n oder s</b>, betont man die <b>vorletzte</b> Silbe (ca<u>sa</u> → <u>ca</u>sa, <u>ha</u>blan). Endet es auf einen anderen <b>Konsonanten</b>, die <b>letzte</b> (ciu<u>dad</u>, ha<u>blar</u>). Ein <b>Akzent</b> zeigt Ausnahmen – und ändert oft die Bedeutung.',
+ pairs:[['papa','Kartoffel','papá','Papa'],['hablo','ich spreche','habló','er/sie sprach'],['esta','diese','está','ist'],['tomo','ich nehme','tomó','er/sie nahm'],['termino','ich beende','terminó','er/sie beendete']],
+ say:['teléfono','árbol','ciudad','café','lápiz','examen','canción','hablar','música','fácil']},
+{id:'ny',t:'ñ',s:'una – uña',rule:'<b>ñ</b> klingt wie „nj“ – ähnlich wie „gn“ in „Champagner“ oder „Kognak“. Die Zunge liegt dabei breit am Gaumen.',
+ pairs:[['una','eine','uña','Fingernagel'],['cana','graues Haar','caña','Rohr / kleines Bier'],['mono','Affe','moño','Haarknoten'],['pena','Kummer','peña','Felsen']],
+ say:['niño','año','España','mañana','pequeño','señora','baño','montaña']},
+{id:'th',t:'s, z und c (Spanien)',s:'casa – caza',rule:'In Spanien spricht man <b>z</b> sowie <b>c vor e und i</b> wie englisches „th“ in „think“: Zungenspitze leicht zwischen die Zähne. <b>s</b> ist ein normales, stimmloses s. In Lateinamerika klingen beide wie s – beides ist richtig.',
+ pairs:[['casa','Haus','caza','Jagd'],['sien','Schläfe','cien','hundert'],['coser','nähen','cocer','kochen'],['siento','ich fühle','ciento','hundert'],['masa','Teig','maza','Keule']],
+ say:['cerveza','zapato','cinco','gracias','Zaragoza','cocina','azul','hacer']},
+{id:'j',t:'j und g',s:'jamón, gente',rule:'<b>j</b> und <b>g vor e/i</b> sind ein rauer Reibelaut hinten im Rachen – wie „ch“ in „Bach“. <b>g</b> vor a, o, u und <b>gu</b> vor e, i klingen wie deutsches g: gato, guerra (das u bleibt stumm).',
+ pairs:[['jota','Buchstabe J','gota','Tropfen']],
+ say:['jamón','ajo','rojo','jugar','gente','girar','Jorge','gato','guitarra','guerra']},
+{id:'ll',t:'ll und y',s:'llamar, yo',rule:'<b>ll</b> und <b>y</b> klingen heute fast überall gleich: wie deutsches „j“ in „ja“, etwas kräftiger. In Argentinien und Uruguay eher wie „sch“. Das <b>h</b> ist immer stumm: hola = „ola“.',
+ pairs:[],say:['llamar','calle','pollo','yo','playa','lluvia','hola','hermano','ahora']},
+{id:'bvd',t:'b, v und weiches d',s:'vaca, todo',rule:'<b>b</b> und <b>v</b> werden gleich ausgesprochen: am Wortanfang wie b, zwischen Vokalen ganz weich (die Lippen berühren sich kaum). <b>d</b> zwischen Vokalen und am Wortende ist weich wie englisches „th“ in „the“: to<b>d</b>o, verda<b>d</b>.',
+ pairs:[],say:['vaca','vino','beber','uva','Bolivia','cada','todo','nada','verdad','Madrid']},
+{id:'vok',t:'Vokale',s:'a, e, i, o, u',rule:'Spanisch hat nur fünf Vokale, alle <b>kurz und klar</b> – auch unbetont und am Wortende. Kein „ö“-artiges Murmeln: leche = „le-tsche“, nicht „lechə“. Zwei Vokale werden zügig verbunden: bue-no, ai-re.',
+ pairs:[],say:['casa','leche','libro','mucho','Uruguay','aeropuerto','euro','bueno','idea']}];
+const PKEY2='spanisch-pron-v1';let PR={};try{PR=JSON.parse(localStorage.getItem(PKEY2)||'{}')||{}}catch(e){PR={}}
+const savePR=()=>{try{localStorage.setItem(PKEY2,JSON.stringify(PR))}catch(e){}queueSync()};
+const prRate=w=>PR['s:'+w]?PR['s:'+w].r:null;
+function prStats(T){const q=T.pairs.length?(PR['q:'+T.id]?PR['q:'+T.id].best:0):null;const r=T.say.map(prRate).filter(x=>x!=null);
+ const sayPc=Math.round(T.say.reduce((a,w)=>a+(prRate(w)||0),0)*50/T.say.length);
+ return{q,done:r.length,sayPc,all:q==null?sayPc:Math.round((q+sayPc)/2)}}
+let prT=null,prQ=null;
+function prOwnList(){const out=[];for(const w of W){const s=S[w.id];if(s&&(s.i||0)>=1&&!/[\/(]/.test(w.es))out.push(w.es)}
+ for(const b of BOOKS)for(const pg of b.p)if(pg[0].split(' ').length<=7)out.push(pg[0]);
+ const m=[...new Set(out)];for(let i=m.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[m[i],m[j]]=[m[j],m[i]]}return m.slice(0,10)}
+let prOwn=null;
+function sayRow(w){const r=prRate(w);return`<div class="prrow"><div class="prw"><b>${esc(w)}</b> <button class="say" data-prsay="${esc(w)}" aria-label="Anhören">🔊</button></div>${recBox('p:'+w,w,w.split(' ').length>3?12:6)}
+ <div class="prrate"><span class="meta">Wie klang es?</span>${['noch nicht','fast','gleich'].map((l,i)=>`<button type="button" class="btn ghost small ${r===i?'sel':''}" data-prr="${esc(w)}" data-v="${i}">${l}</button>`).join('')}</div></div>`}
+function drawPron(){const el=$('pron');
+ if(!prT){el.innerHTML=`<p class="meta" style="margin-top:0">Hören, nachsprechen, vergleichen: Tippe auf 🎤, sprich nach, die Aufnahme spielt danach automatisch ab. Mit „Original + ich“ hörst du beides direkt hintereinander. Bei den Lauten mit Wortpaaren trainierst du zusätzlich das Hören.</p>
+  <div class="gtopics">${PRT.map(T=>{const s=prStats(T);return`<button class="gtc" data-pt="${T.id}"><b>${esc(T.t)}</b><span class="meta">${esc(T.s)}</span>${bar(s.all)}
+  <span class="meta">${s.q!=null?`Hören: ${s.q} % · `:''}Sprechen: ${s.done}/${T.say.length} geübt</span></button>`}).join('')}
+  <button class="gtc" data-pt="own"><b>Eigene Wörter und Sätze</b><span class="meta">aus deinen gelernten Karten und den Büchern</span><span class="meta">10 zufällige zum Nachsprechen</span></button></div>
+  ${recSupported()?'':'<p class="meta">Hinweis: In dieser Ansicht ist kein Mikrofon verfügbar. Öffne die App über GitHub Pages, um dich aufzunehmen.</p>'}`;
+  el.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{prT=b.dataset.pt==='own'?'own':PRT.find(T=>T.id===b.dataset.pt);prQ=null;if(prT==='own')prOwn=prOwnList();drawPron();window.scrollTo(0,0)});return}
+ if(prT==='own'){el.innerHTML=`<div class="bar"><button class="btn ghost small" id="prBack">← Alle Laute</button><button class="btn ghost small" id="prNew">Neue Auswahl</button></div>
+  <div class="card" style="text-align:left;display:block"><h2 style="margin:0 0 6px;font:700 24px Outfit,sans-serif">Eigene Wörter und Sätze</h2>
+  ${prOwn.length?prOwn.map(sayRow).join(''):'<p class="meta">Noch keine gelernten Wörter – lerne zuerst ein paar Karteikarten.</p>'}</div>`;
+  $('prBack').onclick=()=>{prT=null;drawPron()};$('prNew').onclick=()=>{prOwn=prOwnList();drawPron()};bindPron(el);return}
+ const T=prT;
+ if(prQ){const q=prQ;if(q.i>=q.items.length){const pc=Math.round(q.right*100/q.items.length);const old=PR['q:'+T.id]?PR['q:'+T.id].best:0;PR['q:'+T.id]={best:Math.max(old,pc),last:pc,t:Date.now()};savePR();
+   el.innerHTML=`<div class="card"><div class="big">${pc>=90?'¡Excelente!':pc>=60?'¡Bien!':'Weiter üben'}</div><p class="empty">${q.right} von ${q.items.length} richtig gehört (${pc} %).</p>
+   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="prAgain">Nochmal</button><button class="btn ghost" id="prTopic">Zurück zu ${esc(T.t)}</button></div></div>`;
+   $('prAgain').onclick=()=>{prQ=prMakeQuiz(T);drawPron()};$('prTopic').onclick=()=>{prQ=null;drawPron()};return}
+  const it=q.items[q.i];
+  el.innerHTML=`<div class="bar"><button class="btn ghost small" id="prBack">← ${esc(T.t)}</button><span class="meta">Runde ${q.i+1} von ${q.items.length} · ${q.right} richtig</span></div>
+  <div class="card"><div class="meta">Welches Wort hörst du?</div><div style="margin:14px 0"><button class="btn" id="prPlay">▶ Anhören</button> <button class="btn ghost" id="prSlow">▶ Langsam</button></div>
+  <div class="gopts">${[0,1].map(k=>`<button class="btn ghost" data-pk="${k}" ${q.done?'disabled':''}>${esc(it.p[k*2])}<small style="display:block;font:400 13px 'Source Sans 3',sans-serif">${esc(it.p[k*2+1])}</small></button>`).join('')}</div>
+  <div class="fb" id="prFb"></div><div id="prNext"></div></div>`;
+  const word=it.p[it.k*2];$('prBack').onclick=()=>{prQ=null;drawPron()};$('prPlay').onclick=()=>say(word);$('prSlow').onclick=()=>speak([[word,'es']],{slow:true});
+  el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{if(q.done)return;q.done=true;const ok=+b.dataset.pk===it.k;if(ok)q.right++;
+   el.querySelectorAll('[data-pk]').forEach(x=>{x.disabled=true;if(+x.dataset.pk===it.k)x.classList.add('gok');else if(x===b)x.classList.add('gno')});
+   $('prFb').className='fb '+(ok?'ok':'bad');$('prFb').innerHTML=`${ok?'¡Correcto!':'Das war:'} <b>${esc(word)}</b> – zum Vergleich: ${esc(it.p[0])} / ${esc(it.p[2])}`;
+   speak([[it.p[0],'es'],[it.p[2],'es']]);$('prNext').innerHTML=`<button class="btn" id="prGo" style="margin-top:12px">${q.i+1<q.items.length?'Weiter':'Ergebnis'}</button>`;$('prGo').onclick=()=>{q.i++;q.done=false;drawPron()}});
+  setTimeout(()=>say(word),150);return}
+ const s=prStats(T);
+ el.innerHTML=`<div class="bar"><button class="btn ghost small" id="prBack">← Alle Laute</button></div>
+ <div class="card" style="text-align:left;display:block"><h2 style="margin:0 0 6px;font:700 26px Outfit,sans-serif">${esc(T.t)}</h2><p style="line-height:1.6">${T.rule}</p>
+ ${T.pairs.length?`<h3 class="exp" style="margin-top:14px">Hören: Wortpaare <span class="meta">${PR['q:'+T.id]?`· bestes Ergebnis ${s.q} %`:''}</span></h3>
+  <div class="prpairs">${T.pairs.map(p=>`<span><button class="btn ghost small" data-prsay="${esc(p[0])}">▶ ${esc(p[0])}</button><span class="meta">${esc(p[1])}</span></span><span><button class="btn ghost small" data-prsay="${esc(p[2])}">▶ ${esc(p[2])}</button><span class="meta">${esc(p[3])}</span></span>`).join('')}</div>
+  <button class="btn" id="prQuiz" style="margin-top:10px">Hörtest starten (8 Runden)</button>`:''}
+ <h3 class="exp" style="margin-top:18px">Nachsprechen <span class="meta">· ${s.done}/${T.say.length} geübt</span></h3>${T.say.map(sayRow).join('')}</div>`;
+ $('prBack').onclick=()=>{prT=null;drawPron()};if($('prQuiz'))$('prQuiz').onclick=()=>{prQ=prMakeQuiz(T);drawPron()};bindPron(el)}
+function prMakeQuiz(T){const items=[];for(let i=0;i<8;i++){const p=T.pairs[Math.floor(Math.random()*T.pairs.length)];items.push({p,k:Math.random()<.5?0:1})}return{items,i:0,right:0,done:false}}
+function bindPron(el){el.querySelectorAll('[data-prsay]').forEach(b=>b.onclick=()=>say(b.dataset.prsay));
+ el.querySelectorAll('[data-prr]').forEach(b=>b.onclick=()=>{PR['s:'+b.dataset.prr]={r:+b.dataset.v,t:Date.now()};savePR();
+  b.parentElement.querySelectorAll('[data-prr]').forEach(x=>x.classList.toggle('sel',x===b))})}
 
 /* ---------- Konjugieren ---------- */
 let vv=null,lastIn=null;
@@ -1407,17 +1525,17 @@ function drawList(){const q=norm($('q').value),now=Date.now();
  $('tb').querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=S[b.dataset.back];if(!s)return;/* komplett von vorn: nur „1 Min“ frei, sofort fällig */delete s.m;s.i=0;s.lv=0;s.d=Date.now();save();stats();drawList()});
  $('tb').querySelectorAll('[data-tback]').forEach(b=>b.onclick=()=>{TS[b.dataset.tback]={c:0,m:0,i:0,lv:0,t:Date.now()};saveTS();drawList()})}
 $('q').oninput=drawList;
-$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS,ss:SS,gr:GS,ex:EX});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
-$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}if(d.ss&&typeof d.ss==='object'){SS=d.ss;saveSS()}if(d.gr&&typeof d.gr==='object'){GS=d.gr;saveGS()}if(d.ex&&typeof d.ex==='object'){EX=d.ex;saveEX()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
+$('exp').onclick=async()=>{const t=JSON.stringify({s:S,books:MY,t:TS,ss:SS,gr:GS,ex:EX,pr:PR});$('io').value=t;try{await navigator.clipboard.writeText(t);$('ioMsg').textContent='In die Zwischenablage kopiert.'}catch(e){$('io').select();$('ioMsg').textContent='Text oben markiert – bitte manuell kopieren.'}};
+$('imp').onclick=()=>{try{const d=JSON.parse($('io').value);if(typeof d!=='object'||!d)throw 0;if(d.s&&typeof d.s==='object'){S=d.s;if(Array.isArray(d.books)){MY=d.books;saveMY()}if(d.t&&typeof d.t==='object'){TS=d.t;saveTS()}if(d.ss&&typeof d.ss==='object'){SS=d.ss;saveSS()}if(d.gr&&typeof d.gr==='object'){GS=d.gr;saveGS()}if(d.ex&&typeof d.ex==='object'){EX=d.ex;saveEX()}if(d.pr&&typeof d.pr==='object'){PR=d.pr;savePR()}}else S=d;save();rebuild();stats();drawList();$('ioMsg').textContent='Fortschritt übernommen.'}catch(e){$('ioMsg').textContent='Das sieht nicht nach gültigen Fortschrittsdaten aus.'}};
 let rstArm=false;$('rst').onclick=()=>{if(!rstArm){rstArm=true;$('rst').textContent='Wirklich? Nochmal klicken';setTimeout(()=>{rstArm=false;$('rst').textContent='Alles zurücksetzen'},4000);return}
- S={};TS={};SS={};GS={};EX={};SY.resetAt=Date.now();saveSY();save();saveTS();saveSS();saveGS();saveEX();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
+ S={};TS={};SS={};GS={};EX={};PR={};SY.resetAt=Date.now();saveSY();save();saveTS();saveSS();saveGS();saveEX();savePR();stats();drawList();rstArm=false;$('rst').textContent='Alles zurücksetzen';$('ioMsg').textContent='Zurückgesetzt.'};
 
 /* ---------- Navigation ---------- */
 let view='cards';
 function show(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
- ['books','cards','type','sent','verbs','gram','exam','list'].forEach(x=>$('v-'+x).hidden=x!==v);
- $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent'||v==='gram'||v==='exam';
- if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='gram')drawGram();if(v==='exam')drawExam();if(v==='list')drawList()}
+ ['books','cards','type','sent','verbs','gram','pron','exam','list'].forEach(x=>$('v-'+x).hidden=x!==v);if(recOn)recStop();
+ $('dir').hidden=v==='verbs'||v==='list'||v==='books';$('cat').hidden=v==='verbs'||v==='books';$('mHint').hidden=v!=='cards';document.querySelector('main>.bar').hidden=v==='verbs'||v==='books'||v==='sent'||v==='gram'||v==='exam'||v==='pron';
+ if(v==='books'){delArm=-1;drawBooks()}if(v==='cards')nextCard();if(v==='type')nextType();if(v==='sent'){fillSBook();nextSent()}if(v==='verbs'&&!vv)nextVerb();if(v==='gram')drawGram();if(v==='exam')drawExam();if(v==='pron')drawPron();if(v==='list')drawList()}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{menu(false);show(t.dataset.v)});
 function menu(o){$('mPan').hidden=!o;$('mBtn').setAttribute('aria-expanded',o)}
 $('mBtn').onclick=e=>{e.stopPropagation();menu($('mPan').hidden)};
@@ -1455,14 +1573,17 @@ function merge(R){let up=false;const rs=R.s||{},rb=Array.isArray(R.books)?R.book
  for(const k of new Set([...Object.keys(SS),...Object.keys(rss)])){const l=SS[k],r=rss[k];const w=l&&r?((l.t||0)>=(r.t||0)?l:r):(l||r);
   if((w.t||0)<resetAt)continue;sout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
  for(const k in rss)if(!sout[k])up=true;
+ const rpr=(R.pr&&typeof R.pr==='object')?R.pr:{},pout={};
+ for(const k of new Set([...Object.keys(PR),...Object.keys(rpr)])){const l=PR[k],r=rpr[k];let w=l&&r?{...((l.t||0)>=(r.t||0)?l:r)}:(l||r);if(l&&r&&(l.best!=null||r.best!=null))w.best=Math.max(l.best||0,r.best||0);
+  if((w.t||0)<resetAt)continue;pout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
  const rex=(R.ex&&typeof R.ex==='object')?R.ex:{},xout={};
  for(const k of new Set([...Object.keys(EX),...Object.keys(rex)])){const l=EX[k],r=rex[k];const w=l&&r?{...((l.t||0)>=(r.t||0)?l:r),best:Math.max(l.best||0,r.best||0)}:(l||r);
   if((w.t||0)<resetAt)continue;xout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
  const rgr=(R.gr&&typeof R.gr==='object')?R.gr:{},gout={};
  for(const k of new Set([...Object.keys(GS),...Object.keys(rgr)])){const l=GS[k],r=rgr[k];const w=l&&r?((l.t||0)>=(r.t||0)?{...l,best:Math.max(l.best||0,r.best||0)}:{...r,best:Math.max(l.best||0,r.best||0)}):(l||r);
   if((w.t||0)<resetAt)continue;gout[k]=w;if(!r||JSON.stringify(w)!==JSON.stringify(r))up=true}
- const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS)||JSON.stringify(sout)!==JSON.stringify(SS)||JSON.stringify(gout)!==JSON.stringify(GS)||JSON.stringify(xout)!==JSON.stringify(EX);
- TS=tout;SS=sout;GS=gout;EX=xout;try{localStorage.setItem(EKEY,JSON.stringify(EX));localStorage.setItem(GKEY,JSON.stringify(GS));localStorage.setItem(TKEY,JSON.stringify(TS));localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}
+ const changed=JSON.stringify(out)!==JSON.stringify(S)||JSON.stringify(books)!==JSON.stringify(MY)||JSON.stringify(tout)!==JSON.stringify(TS)||JSON.stringify(sout)!==JSON.stringify(SS)||JSON.stringify(gout)!==JSON.stringify(GS)||JSON.stringify(xout)!==JSON.stringify(EX)||JSON.stringify(pout)!==JSON.stringify(PR);
+ TS=tout;SS=sout;GS=gout;EX=xout;PR=pout;try{localStorage.setItem(PKEY2,JSON.stringify(PR));localStorage.setItem(EKEY,JSON.stringify(EX));localStorage.setItem(GKEY,JSON.stringify(GS));localStorage.setItem(TKEY,JSON.stringify(TS));localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}
  S=out;MY=books;for(const k in SNAP)delete SNAP[k];for(const k in S)SNAP[k]=ser(S[k]);for(const k in BSNAP)delete BSNAP[k];for(const b of MY)BSNAP[b.t]=bser(b);
  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}
  return{up,changed}}
@@ -1473,7 +1594,7 @@ async function syncNow(){if(!SY.tok)return;if(syBusy){syAgain=true;return}syBusy
    if(f){let c=f.content;if(f.truncated)c=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{R=JSON.parse(c||'{}')}catch(e){R={}}}}
   const{up,changed}=merge(R);
   if(changed){rebuild();stats();if(view==='list')drawList();else if(view==='books')drawBooks();else if(view==='cards'&&!shown)nextCard()}
-  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,ss:SS,gr:GS,ex:EX,resetAt:SY.resetAt,bdel:SY.bdel})}}});
+  const body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify({v:1,s:S,books:MY,ts:TS,ss:SS,gr:GS,ex:EX,pr:PR,resetAt:SY.resetAt,bdel:SY.bdel})}}});
   if(!SY.gist){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Spanisch üben – Lernfortschritt',public:false,files:JSON.parse(body).files})});SY.gist=g.id}
   else if(up)await gh('/gists/'+SY.gist,{method:'PATCH',body});
   SY.last=Date.now();SY.err=''}
