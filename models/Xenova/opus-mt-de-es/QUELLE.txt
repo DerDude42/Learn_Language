@@ -1,0 +1,2 @@
+OPUS-MT Deutsch-Spanisch, Universität Helsinki (Helsinki-NLP/opus-mt-de-es).
+ONNX-Fassung: https://huggingface.co/Xenova/opus-mt-de-es, Stand d339419ee3bda301bdcd00249d4436b74664ee7e
