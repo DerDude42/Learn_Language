@@ -18,7 +18,7 @@ Der Lernfortschritt wird nur im Browser gespeichert (localStorage). Sprachausgab
 
 ## Übersetzer
 Eigene Texte (Spanisch → Deutsch) werden wahlweise übersetzt:
-- **Auf dem Gerät:** [OPUS-MT](https://huggingface.co/Xenova/opus-mt-es-de) der Universität Helsinki über transformers.js, einmalig ca. 115 MB Download, danach ohne Tageslimit.
+- **Auf dem Gerät:** [OPUS-MT](https://huggingface.co/Helsinki-NLP/opus-mt-es-de) der Universität Helsinki (Apache-2.0) über transformers.js (Apache-2.0). Modell und Bibliothek liegen im Repo unter `models/` und `lib/`. Im Menü (☰) wird der Übersetzer wie ein Sprachpaket einmalig geladen (ca. 115 MB) und im Browser gespeichert, danach ohne Tageslimit. Für eine spätere App können beide Ordner direkt mitgepackt werden.
 - **Online:** Schnittstelle von [MyMemory](https://mymemory.translated.net/doc/spec.php), ohne Schlüssel, mit Tageslimit. Der Text wird dabei an den Dienst geschickt.
 
 DeepL lässt sich nicht direkt aus dem Browser aufrufen und bräuchte einen eigenen Zwischenserver.

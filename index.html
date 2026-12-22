@@ -248,6 +248,12 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
           <div class="prog" id="pProg" hidden><i style="width:0%"></i></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="pLoad" type="button">Stimme laden</button><button class="btn small ghost" id="pTest" type="button">Probe</button><button class="btn small ghost" id="pDel" type="button">Löschen</button></div>
         </div>
+        <div class="piper" id="mtBox">
+          <label class="meta">Übersetzer Spanisch → Deutsch</label>
+          <div class="meta" id="mtStat" aria-live="polite"></div>
+          <div class="prog" id="mtProg" hidden><i style="width:0%"></i></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="mtLoad" type="button">Übersetzer laden</button><button class="btn small ghost" id="mtTest" type="button">Probe</button><button class="btn small ghost" id="mtDel" type="button">Löschen</button></div>
+        </div>
         <p class="meta" id="mHint" style="margin:0">Tasten: Leertaste = umdrehen · 1–4 = bewerten · ⌫ = zurück zur letzten Karte (Handy: nach rechts wischen) · S = vorlesen · 5 = „kann ich sicher“ · K = Konjugation. Bewertung in Stufen: 1 Min → 10 Min → 1 Tag → 4 Tage → „Kann ich sicher“; jede Stufe wird durch die vorherige freigeschaltet. Als sicher markierte Wörter werden nicht mehr abgefragt.</p>
         <div class="sync" id="sync"></div>
       </div></div>
@@ -900,11 +906,29 @@ let MT=null,mtP=null,TRJ=null,trErr=null;
 function trSel(id){return`<label class="rmode trsel"><span class="meta">Übersetzer:</span><select id="${id}">${Object.entries(MT_ENG).map(([k,l])=>`<option value="${k}" ${mtEng===k?'selected':''}>${l}</option>`).join('')}</select></label><p class="meta" id="${id}-n" style="margin:4px 0 8px;font-size:13px">${trNote()}</p>`}
 function trNote(){return mtEng==='web'?'Der Text wird an den Dienst MyMemory geschickt. Kostenlos sind etwa 5.000 Zeichen am Tag.':'Der Text bleibt auf dem Gerät. Einmalig werden ca. 115 MB geladen, danach gibt es kein Tageslimit.'}
 function bindTrSel(id){$(id).onchange=()=>{mtEng=$(id).value;try{localStorage.setItem(MTKEY,mtEng)}catch(e){}$(id+'-n').textContent=trNote()}}
+/* Bibliothek und Modell liegen im eigenen Repo (lib/, models/) und lassen sich so auch in eine App packen; fehlen sie dort, kommen sie von jsDelivr bzw. Hugging Face */
+const MT_LIB=new URL('lib/transformers/',document.baseURI).href,MT_FILES=['config.json','generation_config.json','tokenizer.json','tokenizer_config.json','onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'],MT_SIZE=115.3e6;
+async function mtImport(){try{const T=await import(MT_LIB+'transformers.min.js');T.env.backends.onnx.wasm.wasmPaths=MT_LIB;return T}catch(e){return import(TF_URL+'#mt')}}
 function loadMT(onp){if(MT)return Promise.resolve(MT);if(mtP)return mtP;
- mtP=(async()=>{const T=await import(TF_URL);T.env.allowLocalModels=false;const files={};
-  return MT=await T.pipeline('translation',MT_MODEL,{device:'wasm',dtype:'q8',progress_callback:x=>{if(x&&x.file&&x.total){files[x.file]=[x.loaded||0,x.total];
-   const v=Object.values(files),L=v.reduce((a,f)=>a+f[0],0),A=v.reduce((a,f)=>a+f[1],0);onp(Math.round(L*100/A))}}})})();
+ mtP=(async()=>{const T=await mtImport();T.env.allowLocalModels=true;T.env.localModelPath='models/';const files={};let top=0;
+  MT=await T.pipeline('translation',MT_MODEL,{device:'wasm',dtype:'q8',progress_callback:x=>{if(x&&x.file&&x.loaded){files[x.file]=x.loaded;
+   top=Math.max(top,Math.min(100,Math.round(Object.values(files).reduce((a,n)=>a+n,0)*100/MT_SIZE)));onp&&onp(top)}}});drawMT();return MT})();
  mtP.catch(()=>{mtP=null});return mtP}
+const mtCache=async()=>window.caches?caches.open('transformers-cache'):null;
+async function mtStored(){try{const c=await mtCache();if(!c)return false;const k=(await c.keys()).map(x=>x.url).filter(u=>u.includes(MT_MODEL));return MT_FILES.every(f=>k.some(u=>u.endsWith('/'+f)))}catch(e){return false}}
+async function drawMT(msg){const has=await mtStored();$('mtLoad').hidden=has;$('mtTest').hidden=$('mtDel').hidden=!has;
+ $('mtStat').textContent=msg||(has?'Bereit – der Übersetzer ist auf diesem Gerät gespeichert.':'Noch nicht geladen (ca. 115 MB, einmalig). Übersetzt ganze Texte ohne Tageslimit, der Text bleibt auf dem Gerät.')}
+$('mtLoad').onclick=async()=>{const bar=$('mtProg').firstElementChild;bar.style.width='0%';$('mtLoad').disabled=true;$('mtProg').hidden=false;$('mtStat').textContent='Lade Übersetzer …';let msg;
+ try{await loadMT(p=>{bar.style.width=p+'%';$('mtStat').textContent=`Lade Übersetzer … ${p} %`});mtEng='local';try{localStorage.setItem(MTKEY,'local')}catch(e){}
+  if(!await mtStored())msg='Geladen, ließ sich aber nicht dauerhaft speichern. Beim nächsten Öffnen wird neu geladen.'}
+ catch(e){msg='Download fehlgeschlagen: '+String(e&&e.message||e).slice(0,140)+' – bitte erneut versuchen.'}
+ $('mtProg').hidden=true;$('mtLoad').disabled=false;drawMT(msg);if(rb!==null&&view==='books'&&!TRJ)drawBooks()};
+$('mtTest').onclick=async()=>{const es='El gato duerme en la casa y el niño lee un libro.';$('mtTest').disabled=true;$('mtStat').textContent='Übersetze …';
+ try{await loadMT();$('mtStat').textContent=`„${es}“ → „${await trOne(es,'local')}“`}catch(e){drawMT('Probe fehlgeschlagen: '+String(e&&e.message||e).slice(0,140))}$('mtTest').disabled=false};
+let mtArm=false;$('mtDel').onclick=async()=>{if(TRJ){toast('Es läuft gerade eine Übersetzung.');return}if(!mtArm){mtArm=true;$('mtDel').textContent='Wirklich löschen?';setTimeout(()=>{mtArm=false;$('mtDel').textContent='Löschen'},4000);return}
+ mtArm=false;$('mtDel').textContent='Löschen';try{const c=await mtCache();for(const k of await c.keys())if(k.url.includes(MT_MODEL))await c.delete(k)}catch(e){}
+ const m=MT;MT=null;mtP=null;try{if(m)await m.dispose()}catch(e){}drawMT()};
+drawMT();
 /* In Stücke bis 450 Byte teilen (MyMemory erlaubt 500): erst Sätze, dann Satzteile, dann Wörter */
 const u8len=t=>new TextEncoder().encode(t).length;
 function trChunks(t,rx=[/(?<=[.!?…])\s+/,/(?<=[,;:])\s+/,/\s+/]){t=t.trim();if(!t)return[];if(!rx.length)return[t];if(rx.length<3&&u8len(t)<=450)return[t];
