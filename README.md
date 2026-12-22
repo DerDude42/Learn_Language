@@ -4,7 +4,7 @@ Spanisch-Lern-App als eine einzige HTML-Datei (`index.html`), läuft direkt im B
 https://derdude42.github.io/Learn_Language/
 
 ## Funktionen
-- **Bücher:** kurze Kleinkinderbücher zum Lesen, Wörter antippen für Bedeutung und Aussprache, Vorlesen (Deutsch → Spanisch, Spanisch → Deutsch, nur eine Sprache), seitenweise oder als Komplettansicht am Stück. Eigene Texte hinzufügen und komplett ins Deutsche übersetzen lassen.
+- **Bücher:** kurze Kleinkinderbücher zum Lesen, Wörter antippen für Bedeutung und Aussprache, Vorlesen (Deutsch → Spanisch, Spanisch → Deutsch, nur eine Sprache), seitenweise oder als Komplettansicht am Stück. Eigene Texte auf Spanisch oder Deutsch hinzufügen; deutsche werden zum Lernen ins Spanische übersetzt, spanische auf Wunsch ins Deutsche.
 - **Karteikarten:** Wiederholung nach Anki-Prinzip, Tipp mit erstem Buchstaben und Unterstrichen, beherrschte Wörter werden aussortiert.
 - **Schreiben:** Wörter tippen, Sondertasten für á é í ó ú ñ ü ¿ ¡.
 - **Sätze schreiben:** ganze Sätze aus den Büchern als Übersetzung (Deutsch → Spanisch) oder Diktat, mit Markierung falscher Wörter und eigenem Wiederholungsplan.
@@ -17,8 +17,8 @@ https://derdude42.github.io/Learn_Language/
 Der Lernfortschritt wird nur im Browser gespeichert (localStorage). Sprachausgabe über die Stimme des Browsers/Geräts.
 
 ## Übersetzer
-Eigene Texte (Spanisch → Deutsch) werden wahlweise übersetzt:
-- **Auf dem Gerät:** [OPUS-MT](https://huggingface.co/Helsinki-NLP/opus-mt-es-de) der Universität Helsinki (Apache-2.0) über transformers.js (Apache-2.0). Modell und Bibliothek liegen im Repo unter `models/` und `lib/`. Im Menü (☰) wird der Übersetzer wie ein Sprachpaket einmalig geladen (ca. 115 MB) und im Browser gespeichert, danach ohne Tageslimit. Für eine spätere App können beide Ordner direkt mitgepackt werden.
+Eigene Texte (Spanisch → Deutsch und Deutsch → Spanisch) werden wahlweise übersetzt:
+- **Auf dem Gerät:** [OPUS-MT](https://huggingface.co/Helsinki-NLP) der Universität Helsinki (Apache-2.0) über transformers.js (Apache-2.0). Modell und Bibliothek liegen im Repo unter `models/` und `lib/`. Im Menü (☰) wird der Übersetzer wie ein Sprachpaket einmalig geladen (ca. 115 MB je Richtung) und im Browser gespeichert, danach ohne Tageslimit. Für eine spätere App können beide Ordner direkt mitgepackt werden.
 - **Online:** Schnittstelle von [MyMemory](https://mymemory.translated.net/doc/spec.php), ohne Schlüssel, mit Tageslimit. Der Text wird dabei an den Dienst geschickt.
 
 DeepL lässt sich nicht direkt aus dem Browser aufrufen und bräuchte einen eigenen Zwischenserver.

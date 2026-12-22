@@ -248,12 +248,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
           <div class="prog" id="pProg" hidden><i style="width:0%"></i></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="pLoad" type="button">Stimme laden</button><button class="btn small ghost" id="pTest" type="button">Probe</button><button class="btn small ghost" id="pDel" type="button">Löschen</button></div>
         </div>
-        <div class="piper" id="mtBox">
-          <label class="meta">Übersetzer Spanisch → Deutsch</label>
-          <div class="meta" id="mtStat" aria-live="polite"></div>
-          <div class="prog" id="mtProg" hidden><i style="width:0%"></i></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="mtLoad" type="button">Übersetzer laden</button><button class="btn small ghost" id="mtTest" type="button">Probe</button><button class="btn small ghost" id="mtDel" type="button">Löschen</button></div>
-        </div>
+        <div class="piper" id="mtBox"></div>
         <p class="meta" id="mHint" style="margin:0">Tasten: Leertaste = umdrehen · 1–4 = bewerten · ⌫ = zurück zur letzten Karte (Handy: nach rechts wischen) · S = vorlesen · 5 = „kann ich sicher“ · K = Konjugation. Bewertung in Stufen: 1 Min → 10 Min → 1 Tag → 4 Tage → „Kann ich sicher“; jede Stufe wird durch die vorherige freigeschaltet. Als sicher markierte Wörter werden nicht mehr abgefragt.</p>
         <div class="sync" id="sync"></div>
       </div></div>
@@ -285,10 +280,11 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div class="books" id="bGrid"></div>
       <details id="addBk">
         <summary>Text hinzufügen</summary>
-        <p class="meta">Tippe einen spanischen Text ab oder füge ihn ein. Mit „Speichern und übersetzen“ bekommst du gleich die deutsche Übersetzung des ganzen Textes dazu. Bekannte Wörter werden automatisch übersetzt, für den Rest trägst du die Bedeutung ein – auch später beim Lesen per Tippen aufs Wort. Bei Verben die Grundform in Klammern dahinter, z. B. „schläft (dormir)“ – dann kommt das Verb auch in „Konjugieren“.</p>
+        <p class="meta">Füge einen spanischen oder deutschen Text ein. Deutsche Texte werden zum Lernen ins Spanische übersetzt, spanische auf Wunsch ins Deutsche. Bekannte Wörter werden automatisch übersetzt, für den Rest trägst du die Bedeutung ein – auch später beim Lesen per Tippen aufs Wort. Bei Verben die Grundform in Klammern dahinter, z. B. „schläft (dormir)“ – dann kommt das Verb auch in „Konjugieren“.</p>
         <input type="text" id="nbT" placeholder="Titel des Textes" aria-label="Titel">
-        <textarea id="nbX" placeholder="Spanischer Text, z. B. eine Zeile pro Seite …" aria-label="Spanischer Text" style="margin-top:8px;min-height:140px;font:16px/1.5 'Source Sans 3',sans-serif"></textarea>
-        <button class="btn small" id="nbGo" style="margin-top:8px">Wörter prüfen</button>
+        <textarea id="nbX" placeholder="Spanischer oder deutscher Text, z. B. eine Zeile pro Seite …" aria-label="Text" style="margin-top:8px;min-height:140px;font:16px/1.5 'Source Sans 3',sans-serif"></textarea>
+        <label class="rmode" style="margin-top:8px"><span class="meta">Sprache des Textes:</span><select id="nbLang"><option value="auto">automatisch erkennen</option><option value="es">Spanisch</option><option value="de">Deutsch</option></select></label>
+        <button class="btn small" id="nbGo" style="margin-top:8px">Weiter</button>
         <div id="nbW"></div>
       </details>
     </div>
@@ -783,6 +779,11 @@ const BSNAP={},bser=b=>{const{at,...r}=b||{};return JSON.stringify(r)};for(const
 const saveMY=()=>{const now=Date.now();for(const b of MY){const j=bser(b);if(BSNAP[b.t]!==j){b.at=now;BSNAP[b.t]=j}}
  try{localStorage.setItem(BKEY,JSON.stringify(MY))}catch(e){}queueSync()};
 const all=()=>BOOKS.concat(MY.map(b=>({...b,own:true,col:'#5b4b8a'})));
+/* Deutsch eingegebene Texte: src:'de' solange übersetzt wird; eine Seite ohne x[1] ist dann noch nicht übersetzt. Danach org:'de' */
+const pend=(b,x)=>b.src==='de'&&!x[1];
+function guessLang(t){const n=l=>(t.toLowerCase().match(l)||[]).length;
+ const de=n(/(?<!\p{L})(der|die|das|und|ist|nicht|ein|eine|einen|ich|du|er|sie|wir|mit|auf|zu|den|dem|im|von|für|sind|hat|auch|war|aus)(?!\p{L})/gu)+n(/[äöß]/g),es=n(/(?<!\p{L})(el|la|los|las|y|un|una|que|de|en|no|con|por|para|se|del|al|su|está|son|muy|mi)(?!\p{L})/gu)+n(/[ñ¿¡áíó]/g);
+ return de>es?'de':'es'}
 const nf=c=>c.toLowerCase().replace(/[¿¡?!.,;:«»"“”„()…—–]/g,'').trim();
 const gloss=(f,b)=>(b&&b.dict&&b.dict[f])||BG[f]||BASEMAP[f]||'';
 const BK=new Map();
@@ -790,7 +791,7 @@ const BK=new Map();
 const shortInf=n=>{n=(n||'').split(';')[0].trim().toLowerCase();return infOf(n)||(['ser','ir','ver','dar','oír'].includes(n)?n:'')};
 const FORMS=new Map();
 function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.clear();FORMS.clear();let mig=false,migT=false;
- for(const b of all())for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(!f||BK.has(f)||NAMES[f])continue;
+ for(const b of all())for(const pg of b.p)if(!pend(b,pg))for(const c of pg[0].split(/\s+/)){const f=nf(c);if(!f||BK.has(f)||NAMES[f])continue;
   const g=gloss(f,b);if(!g)continue;const m=g.match(/^(.*?)\s*\(([^)]*)\)\s*$/);const inf=m?shortInf(m[2]):'';
   if(inf&&inf!==f){let w=W.find(x=>x.es===inf&&(!x.bk||x.inf));
    if(!w){w={id:'b:'+inf,es:inf,de:VDE[inf]||BASEMAP[inf]||`Grundform von „${m[1]}“`,note:'',c:'Buch',ex:pg[0],bk:1,inf};W.push(w)}
@@ -808,7 +809,7 @@ function rebuild(){for(let i=W.length-1;i>=0;i--)if(W[i].bk)W.splice(i,1);BK.cle
   const w={id:'b:'+f,es:f,de:m?m[1]:g,note:m?m[2]:'',c:'Buch',ex:pg[0],bk:1};BK.set(f,w);W.push(w)}
  if(mig)save();if(migT)saveTS();
  buildCats();addBookVerbs()}
-function bookWords(b){const out=[];for(const pg of b.p)for(const c of pg[0].split(/\s+/)){const f=nf(c);if(f&&BK.has(f)&&!out.includes(f))out.push(f)}return out}
+function bookWords(b){const out=[];for(const pg of b.p)if(!pend(b,pg))for(const c of pg[0].split(/\s+/)){const f=nf(c);if(f&&BK.has(f)&&!out.includes(f))out.push(f)}return out}
 const bS=f=>{const w=BK.get(f);return w?S[w.id]:undefined};
 const known=f=>{const s=bS(f);return !!(s&&s.i>=1)};
 function buildCats(){const v=$('cat').value;const opts=CATS.concat(all().map(b=>'Buch: '+b.t));
@@ -833,16 +834,16 @@ function drawBooks(){document.body.classList.remove('hasnav');$('bList').hidden=
    delArm=-1;SY.bdel[MY[i-BOOKS.length].t]=Date.now();saveSY();MY.splice(i-BOOKS.length,1);saveMY();rebuild();stats();drawBooks()});return}
  const b=all()[rb],pg=b.p[rp],hasTr=b.p.some(x=>x[1]);
  const wordsHTML=t=>t.split(/\s+/).map(c=>{const f=nf(c);return`<button class="w${BK.has(f)&&!known(f)?' u':''}" data-f="${esc(f)}">${esc(c)}</button>`}).join(' ');
- const partsFor=x=>{const m=x[1]?rmode:'es';return m==='both'?[[x[1],'de'],[x[0],'es']]:m==='esde'?[[x[0],'es'],[x[1],'de']]:m==='de'?[[x[1],'de']]:[[x[0],'es']]};
+ const partsFor=x=>{if(pend(b,x))return[[x[0],'de']];const m=x[1]?rmode:'es';return m==='both'?[[x[1],'de'],[x[0],'es']]:m==='esde'?[[x[0],'es'],[x[1],'de']]:m==='de'?[[x[1],'de']]:[[x[0],'es']]};
  const viewSeg=`<div class="seg" role="radiogroup" aria-label="Ansicht" style="margin:0">${[['page','Seitenweise'],['full','Ganzes Buch']].map(([k,l])=>`<button role="radio" aria-checked="${(rfull?'full':'page')===k}" data-view="${k}">${l}</button>`).join('')}</div>`;
  const modeSeg=hasTr?`<label class="rmode"><span class="meta">Vorlesen:</span><select id="rMode" aria-label="Vorlesen in">${RMODES.map(([k,l])=>`<option value="${k}" ${rmode===k?'selected':''}>${l}</option>`).join('')}</select></label>`:'';
  const opts=(tr)=>`<div class="ropts">${tr?`<button class="btn ghost small" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}${modeSeg}</div>
   <div class="ropts"><button class="btn ghost small" id="rLearn">Wörter dieses Buchs lernen</button><button class="btn ghost small" id="rWrite">Sätze dieses Buchs schreiben</button></div>`;
- const trTop=!!(b.own&&((TRJ&&TRJ.t===b.t)||(trErr&&trErr.t===b.t)));document.body.classList.add('hasnav');
+ const trTop=!!(b.own&&(b.src==='de'||(TRJ&&TRJ.t===b.t)||(trErr&&trErr.t===b.t)));document.body.classList.add('hasnav');
  const head=`<div class="bar"><button class="btn ghost small" id="rBack">← Alle Bücher</button><span class="meta">${esc(b.t)}${rfull?` · ${b.p.length} Seiten`:` · Seite ${rp+1} von ${b.p.length}`}</span><span style="margin-inline-start:auto">${viewSeg}</span></div>${trTop?trBox(b):''}`;
  if(rfull){
   $('bRead').innerHTML=`${head}<div class="card full" style="text-align:start;justify-content:flex-start">
-  <p class="prose">${b.p.map(x=>wordsHTML(x[0])).join(' ')}</p>
+  <p class="prose">${b.p.map(x=>pend(b,x)?esc(x[0]):wordsHTML(x[0])).join(' ')}</p>
   ${rtr&&hasTr?`<p class="prose tr">${b.p.map(x=>esc(x[1]||'')).join(' ')}</p>`:''}
   <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div></div>
   ${opts(hasTr)}${trTop?'':trBox(b)}
@@ -850,13 +851,13 @@ function drawBooks(){document.body.classList.remove('hasnav');$('bList').hidden=
   $('rAll').onclick=()=>speak(b.p.flatMap(partsFor));
   $('rStop').onclick=stopSpeech;
  }else{
-  $('bRead').innerHTML=`${head}<div class="card rpage"><div class="page">${wordsHTML(pg[0])}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}${recBox('r:'+b.t+'|'+rp,pg[0],12)}
+  $('bRead').innerHTML=`${head}<div class="card rpage"><div class="page">${pend(b,pg)?`<span class="meta">Noch nicht übersetzt:</span><br>${esc(pg[0])}`:wordsHTML(pg[0])}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}${pend(b,pg)?'':recBox('r:'+b.t+'|'+rp,pg[0],12)}
   <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div></div>
   ${opts(!!pg[1])}${trTop?'':trBox(b)}
   <nav class="rnav" aria-label="Seiten"><button class="btn ghost" id="rPrev" ${rp?'':'disabled'}>‹ Zurück</button><button class="btn ghost" id="rSay">🔊 Vorlesen</button><button class="btn" id="rNext">${rp<b.p.length-1?'Weiter ›':'Fertig ✓'}</button></nav>`;
   $('rPrev').onclick=()=>{rp--;drawBooks()};
   $('rNext').onclick=()=>{if(rp<b.p.length-1)rp++;else rb=null;drawBooks()};
-  $('rSay').onclick=()=>speak(partsFor(pg));prewarm(pg[0]);if(pg[1])prewarm(pg[1],'de');
+  $('rSay').onclick=()=>speak(partsFor(pg));if(!pend(b,pg))prewarm(pg[0]);if(pg[1])prewarm(pg[1],'de');
  }
  bindTrBox(b);$('rBack').onclick=()=>{rb=null;drawBooks()};
  $('bRead').querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{rfull=x.dataset.view==='full';try{localStorage.setItem(FKEY,rfull?'full':'page')}catch(e){}drawBooks();window.scrollTo(0,0)});
@@ -886,13 +887,17 @@ let draft=null;
 $('nbGo').onclick=()=>{const t=$('nbT').value.trim(),x=$('nbX').value.trim();
  if(!t||!x){$('nbW').innerHTML='<p class="meta">Bitte Titel und Text eingeben.</p>';return}
  if(all().some(b=>b.t===t)){$('nbW').innerHTML='<p class="meta">Diesen Titel gibt es schon.</p>';return}
- const pages=x.split(/\n+|(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/).map(s=>s.trim()).filter(Boolean);
+ const pages=x.split(/\n+|(?<=[.!?])\s+(?=[¿¡„“"«A-ZÁÉÍÓÚÑÄÖÜ])/).map(s=>s.trim()).filter(Boolean);
+ const lang=$('nbLang').value==='auto'?guessLang(x):$('nbLang').value;
+ if(lang==='de'){draft={t,pages};$('nbW').innerHTML=`<p class="meta">${pages.length} Seiten, Sprache: <b>Deutsch</b>. Der Text wird ins Spanische übersetzt, dein deutscher Text bleibt als Übersetzung dabei.</p>${trSel('nbEng')}<button class="btn" id="nbSaveDe">Speichern und ins Spanische übersetzen</button>`;
+  bindTrSel('nbEng');$('nbSaveDe').onclick=()=>{MY.push({t:draft.t,p:draft.pages.map(s=>[s,'']),dict:{},src:'de'});saveMY();rebuild();stats();
+   $('nbT').value='';$('nbX').value='';$('nbW').innerHTML='';$('addBk').open=false;rb=all().length-1;rp=0;rtr=true;trStart(draft.t);drawBooks();window.scrollTo(0,0)};return}
  const forms=[];for(const s of pages)for(const c of s.split(/\s+/)){const f=nf(c);if(f&&!forms.includes(f)&&!NAMES[f])forms.push(f)}
  const unk=forms.filter(f=>!gloss(f,null));draft={t,pages};
- $('nbW').innerHTML=`<p class="meta">${pages.length} Seiten, ${forms.length} verschiedene Wörter, davon ${unk.length} noch ohne Übersetzung. Leer gelassene Wörter kannst du später beim Lesen ergänzen; Namen einfach leer lassen.</p>
+ $('nbW').innerHTML=`<p class="meta">${pages.length} Seiten, ${forms.length} verschiedene Wörter, Sprache: <b>Spanisch</b>, davon ${unk.length} noch ohne Übersetzung. Leer gelassene Wörter kannst du später beim Lesen ergänzen; Namen einfach leer lassen.</p>
  <div class="newgrid">${unk.map(f=>`<label for="u-${esc(f)}"><b>${esc(f)}</b></label><input type="text" data-u="${esc(f)}" id="u-${esc(f)}" placeholder="Deutsch – Verb: liest (leer)">`).join('')}</div>
  ${trSel('nbEng')}
- <div class="ropts" style="justify-content:flex-start"><button class="btn" id="nbSaveTr">Speichern und übersetzen</button><button class="btn ghost" id="nbSave">Nur speichern</button></div>`;
+ <div class="ropts" style="justify-content:flex-start"><button class="btn" id="nbSaveTr">Speichern und ins Deutsche übersetzen</button><button class="btn ghost" id="nbSave">Nur speichern</button></div>`;
  bindTrSel('nbEng');$('nbSave').onclick=()=>saveText(false);$('nbSaveTr').onclick=()=>saveText(true);
  const saveText=tr=>{const dict={};$('nbW').querySelectorAll('[data-u]').forEach(i=>{const v=i.value.trim();if(v)dict[i.dataset.u]=v});
   MY.push({t:draft.t,p:draft.pages.map(s=>[s,'']),dict});saveMY();rebuild();stats();
@@ -900,34 +905,41 @@ $('nbGo').onclick=()=>{const t=$('nbT').value.trim(),x=$('nbX').value.trim();
   if(tr){rb=all().length-1;rp=0;rtr=true;trStart(draft.t)}drawBooks();if(tr)window.scrollTo(0,0)}};
 
 /* ---------- Ganze Texte übersetzen: lokal (OPUS-MT über transformers.js) oder online (MyMemory) ---------- */
-const MTKEY='spanisch-mt-v1',MT_MODEL='Xenova/opus-mt-es-de',MT_ENG={local:'Auf dem Gerät (115 MB)',web:'Online (MyMemory)'};
+const MTKEY='spanisch-mt-v1',MT_MODEL={es:'Xenova/opus-mt-es-de',de:'Xenova/opus-mt-de-es'},MT_DIR={es:'Spanisch → Deutsch',de:'Deutsch → Spanisch'},MT_ENG={local:'Auf dem Gerät (115 MB)',web:'Online (MyMemory)'};
 let mtEng='web';try{if(localStorage.getItem(MTKEY)==='local')mtEng='local'}catch(e){}
-let MT=null,mtP=null,TRJ=null,trErr=null;
+let MT=null,mtFor=null,mtP=null,TRJ=null,trErr=null;
 function trSel(id){return`<label class="rmode trsel"><span class="meta">Übersetzer:</span><select id="${id}">${Object.entries(MT_ENG).map(([k,l])=>`<option value="${k}" ${mtEng===k?'selected':''}>${l}</option>`).join('')}</select></label><p class="meta" id="${id}-n" style="margin:4px 0 8px;font-size:13px">${trNote()}</p>`}
-function trNote(){return mtEng==='web'?'Der Text wird an den Dienst MyMemory geschickt. Kostenlos sind etwa 5.000 Zeichen am Tag.':'Der Text bleibt auf dem Gerät. Einmalig werden ca. 115 MB geladen, danach gibt es kein Tageslimit.'}
+function trNote(){return mtEng==='web'?'Der Text wird an den Dienst MyMemory geschickt. Kostenlos sind etwa 5.000 Zeichen am Tag.':'Der Text bleibt auf dem Gerät. Je Richtung werden einmalig ca. 115 MB geladen, danach gibt es kein Tageslimit.'}
 function bindTrSel(id){$(id).onchange=()=>{mtEng=$(id).value;try{localStorage.setItem(MTKEY,mtEng)}catch(e){}$(id+'-n').textContent=trNote()}}
 /* Bibliothek und Modell liegen im eigenen Repo (lib/, models/) und lassen sich so auch in eine App packen; fehlen sie dort, kommen sie von jsDelivr bzw. Hugging Face */
 const MT_LIB=new URL('lib/transformers/',document.baseURI).href,MT_FILES=['config.json','generation_config.json','tokenizer.json','tokenizer_config.json','onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'],MT_SIZE=115.3e6;
 async function mtImport(){try{const T=await import(MT_LIB+'transformers.min.js');T.env.backends.onnx.wasm.wasmPaths=MT_LIB;return T}catch(e){return import(TF_URL+'#mt')}}
-function loadMT(onp){if(MT)return Promise.resolve(MT);if(mtP)return mtP;
- mtP=(async()=>{const T=await mtImport();T.env.allowLocalModels=true;T.env.localModelPath='models/';const files={};let top=0;
-  MT=await T.pipeline('translation',MT_MODEL,{device:'wasm',dtype:'q8',progress_callback:x=>{if(x&&x.file&&x.loaded){files[x.file]=x.loaded;
-   top=Math.max(top,Math.min(100,Math.round(Object.values(files).reduce((a,n)=>a+n,0)*100/MT_SIZE)));onp&&onp(top)}}});drawMT();return MT})();
- mtP.catch(()=>{mtP=null});return mtP}
+/* Nur eine Richtung gleichzeitig im Arbeitsspeicher halten (Handy) */
+async function freeMT(){const m=MT;MT=null;mtFor=null;mtP=null;try{if(m)await m.dispose()}catch(e){}}
+async function loadMT(d,onp){if(mtFor===d&&mtP)return mtP;if(mtP)await mtP.catch(()=>{});await freeMT();mtFor=d;
+ const P=mtP=(async()=>{const T=await mtImport();T.env.allowLocalModels=true;T.env.localModelPath='models/';const files={};let top=0;
+  const m=await T.pipeline('translation',MT_MODEL[d],{device:'wasm',dtype:'q8',progress_callback:x=>{if(x&&x.file&&x.loaded){files[x.file]=x.loaded;
+   top=Math.max(top,Math.min(100,Math.round(Object.values(files).reduce((a,n)=>a+n,0)*100/MT_SIZE)));onp&&onp(top)}}});MT=m;drawMT();return m})();
+ P.catch(()=>{if(mtP===P){mtP=null;mtFor=null}});return P}
 const mtCache=async()=>window.caches?caches.open('transformers-cache'):null;
-async function mtStored(){try{const c=await mtCache();if(!c)return false;const k=(await c.keys()).map(x=>x.url).filter(u=>u.includes(MT_MODEL));return MT_FILES.every(f=>k.some(u=>u.endsWith('/'+f)))}catch(e){return false}}
-async function drawMT(msg){const has=await mtStored();$('mtLoad').hidden=has;$('mtTest').hidden=$('mtDel').hidden=!has;
- $('mtStat').textContent=msg||(has?'Bereit – der Übersetzer ist auf diesem Gerät gespeichert.':'Noch nicht geladen (ca. 115 MB, einmalig). Übersetzt ganze Texte ohne Tageslimit, der Text bleibt auf dem Gerät.')}
-$('mtLoad').onclick=async()=>{const bar=$('mtProg').firstElementChild;bar.style.width='0%';$('mtLoad').disabled=true;$('mtProg').hidden=false;$('mtStat').textContent='Lade Übersetzer …';let msg;
- try{await loadMT(p=>{bar.style.width=p+'%';$('mtStat').textContent=`Lade Übersetzer … ${p} %`});mtEng='local';try{localStorage.setItem(MTKEY,'local')}catch(e){}
-  if(!await mtStored())msg='Geladen, ließ sich aber nicht dauerhaft speichern. Beim nächsten Öffnen wird neu geladen.'}
- catch(e){msg='Download fehlgeschlagen: '+String(e&&e.message||e).slice(0,140)+' – bitte erneut versuchen.'}
- $('mtProg').hidden=true;$('mtLoad').disabled=false;drawMT(msg);if(rb!==null&&view==='books'&&!TRJ)drawBooks()};
-$('mtTest').onclick=async()=>{const es='El gato duerme en la casa y el niño lee un libro.';$('mtTest').disabled=true;$('mtStat').textContent='Übersetze …';
- try{await loadMT();$('mtStat').textContent=`„${es}“ → „${await trOne(es,'local')}“`}catch(e){drawMT('Probe fehlgeschlagen: '+String(e&&e.message||e).slice(0,140))}$('mtTest').disabled=false};
-let mtArm=false;$('mtDel').onclick=async()=>{if(TRJ){toast('Es läuft gerade eine Übersetzung.');return}if(!mtArm){mtArm=true;$('mtDel').textContent='Wirklich löschen?';setTimeout(()=>{mtArm=false;$('mtDel').textContent='Löschen'},4000);return}
- mtArm=false;$('mtDel').textContent='Löschen';try{const c=await mtCache();for(const k of await c.keys())if(k.url.includes(MT_MODEL))await c.delete(k)}catch(e){}
- const m=MT;MT=null;mtP=null;try{if(m)await m.dispose()}catch(e){}drawMT()};
+async function mtStored(d){try{const c=await mtCache();if(!c)return false;const k=(await c.keys()).map(x=>x.url).filter(u=>u.includes(MT_MODEL[d]));return MT_FILES.every(f=>k.some(u=>u.endsWith('/'+f)))}catch(e){return false}}
+const MT_TEST={es:'El gato duerme en la casa y el niño lee un libro.',de:'Die Katze schläft im Haus und das Kind liest ein Buch.'};
+$('mtBox').innerHTML=`<div class="meta">Übersetzer für ganze Texte: ohne Tageslimit, der Text bleibt auf dem Gerät. Je Richtung einmalig ca. 115 MB.</div>`+['de','es'].map(d=>`<b style="font-size:14px">${MT_DIR[d]}</b><div class="meta" id="mtStat-${d}" aria-live="polite"></div><div class="prog" id="mtProg-${d}" hidden><i style="width:0%"></i></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="mtLoad-${d}" type="button">Laden</button><button class="btn small ghost" id="mtTest-${d}" type="button">Probe</button><button class="btn small ghost" id="mtDel-${d}" type="button">Löschen</button></div>`).join('');
+async function drawMT(d,msg){if(!d){drawMT('de');drawMT('es');return}const has=await mtStored(d);$('mtLoad-'+d).hidden=has;$('mtTest-'+d).hidden=$('mtDel-'+d).hidden=!has;
+ if($('mtProg-'+d).hidden)$('mtStat-'+d).textContent=msg||(has?'Bereit – auf diesem Gerät gespeichert.':'Noch nicht geladen.')}
+const mtBusy=()=>{if(TRJ)toast('Es läuft gerade eine Übersetzung.');return!!TRJ};
+for(const d of['de','es']){const st=$('mtStat-'+d),pr=$('mtProg-'+d);let arm=false;
+ $('mtLoad-'+d).onclick=async()=>{if(mtBusy())return;const bar=pr.firstElementChild;bar.style.width='0%';$('mtLoad-'+d).disabled=true;pr.hidden=false;st.textContent='Lade Übersetzer …';let msg;
+  try{await loadMT(d,p=>{bar.style.width=p+'%';st.textContent=`Lade Übersetzer … ${p} %`});mtEng='local';try{localStorage.setItem(MTKEY,'local')}catch(e){}
+   if(!await mtStored(d))msg='Geladen, ließ sich aber nicht dauerhaft speichern. Beim nächsten Öffnen wird neu geladen.'}
+  catch(e){msg='Download fehlgeschlagen: '+String(e&&e.message||e).slice(0,140)+' – bitte erneut versuchen.'}
+  pr.hidden=true;$('mtLoad-'+d).disabled=false;drawMT(d,msg);if(rb!==null&&view==='books'&&!TRJ)drawBooks()};
+ $('mtTest-'+d).onclick=async()=>{if(mtBusy())return;const b=$('mtTest-'+d);b.disabled=true;st.textContent='Übersetze …';
+  try{await loadMT(d);const o=await trOne(MT_TEST[d],'local',d);st.textContent=`„${MT_TEST[d]}“ → „${o}“`}catch(e){drawMT(d,'Probe fehlgeschlagen: '+String(e&&e.message||e).slice(0,140))}b.disabled=false};
+ $('mtDel-'+d).onclick=async()=>{if(mtBusy())return;const b=$('mtDel-'+d);if(!arm){arm=true;b.textContent='Wirklich löschen?';setTimeout(()=>{arm=false;b.textContent='Löschen'},4000);return}
+  arm=false;b.textContent='Löschen';try{const c=await mtCache();for(const k of await c.keys())if(k.url.includes(MT_MODEL[d]))await c.delete(k)}catch(e){}
+  if(mtFor===d)await freeMT();drawMT(d)}}
 drawMT();
 /* In Stücke bis 450 Byte teilen (MyMemory erlaubt 500): erst Sätze, dann Satzteile, dann Wörter */
 const u8len=t=>new TextEncoder().encode(t).length;
@@ -935,33 +947,44 @@ function trChunks(t,rx=[/(?<=[.!?…])\s+/,/(?<=[,;:])\s+/,/\s+/]){t=t.trim();if
  const out=[];let c='';for(const x of t.split(rx[0])){if(u8len(x)>450){if(c)out.push(c);c='';out.push(...trChunks(x,rx.slice(1)));continue}
   if(c&&(rx.length===3||u8len(c+' '+x)>450)){out.push(c);c=x}else c=c?c+' '+x:x}
  if(c)out.push(c);return out}
-async function trOne(t,eng){if(!/\p{L}/u.test(t))return t;
+async function trOne(t,eng,d){if(!/\p{L}/u.test(t))return t;
  if(eng==='local'){const o=await MT(t,{max_new_tokens:400});return o[0].translation_text.trim()}
- let j;try{const r=await fetch('https://api.mymemory.translated.net/get?langpair=es%7Cde&q='+encodeURIComponent(t));if(r.status===429)throw new Error('limit');j=await r.json()}catch(e){throw new Error(e.message==='limit'?'Tageslimit von MyMemory erreicht. Morgen weitermachen oder „Auf dem Gerät“ wählen.':'MyMemory ist nicht erreichbar.')}
+ let j;try{const r=await fetch('https://api.mymemory.translated.net/get?langpair='+(d==='de'?'de%7Ces':'es%7Cde')+'&q='+encodeURIComponent(t));if(r.status===429)throw new Error('limit');j=await r.json()}catch(e){throw new Error(e.message==='limit'?'Tageslimit von MyMemory erreicht. Morgen weitermachen oder „Auf dem Gerät“ wählen.':'MyMemory ist nicht erreichbar.')}
  const x=(j.responseData&&j.responseData.translatedText)||'';
  if(j.quotaFinished===true||+j.responseStatus===429||/^MYMEMORY WARNING/i.test(x))throw new Error('Tageslimit von MyMemory erreicht. Morgen weitermachen oder „Auf dem Gerät“ wählen.');
  if(+j.responseStatus!==200||!x)throw new Error('MyMemory meldet einen Fehler'+(j.responseStatus?' ('+j.responseStatus+')':'')+'.');
- const d=document.createElement('textarea');d.innerHTML=x;return d.value.trim()}
+ const ta=document.createElement('textarea');ta.innerHTML=x;return ta.value.trim()}
 /* Der Text wird jedes Mal über den Titel gesucht, weil der Sync MY zwischendurch austauschen kann */
-async function trStart(title,redo){if(TRJ){toast('Es läuft schon eine Übersetzung.');return}
- const job=TRJ={t:title,msg:'Übersetzer wird vorbereitet …',stop:false},eng=mtEng,get=()=>MY.find(b=>b.t===title);trErr=null;
+async function trStart(title){if(TRJ){toast('Es läuft schon eine Übersetzung.');return}
+ const get=()=>MY.find(b=>b.t===title);if(!get())return;
+ const job=TRJ={t:title,msg:'Übersetzer wird vorbereitet …',stop:false},eng=mtEng,d=get().src==='de'?'de':'es';trErr=null;
  const say=m=>{job.msg=m;if($('trStat'))$('trStat').textContent=m};
- const redraw=()=>{if(view==='books'&&rb!==null&&all()[rb]&&all()[rb].t===title)drawBooks()};
- try{if(eng==='local')await loadMT(p=>say(`Übersetzer wird geladen … ${p} %`));
+ try{if(eng==='local')await loadMT(d,p=>say(`Übersetzer wird geladen … ${p} %`));
   const src=get()?get().p.map(x=>x[0]):[];
-  for(let i=0;i<src.length&&!job.stop;i++){let b=get();if(!b)break;if(b.p[i]&&b.p[i][1]&&!redo)continue;
-   say(`Übersetze ${i+1} von ${src.length} …`);const out=[];for(const c of trChunks(src[i])){if(job.stop)break;out.push(await trOne(c,eng))}
-   if(job.stop)break;b=get();if(!b)break;if(b.p[i]&&b.p[i][0]===src[i]){b.p[i][1]=out.join(' ');saveMY()}
+  for(let i=0;i<src.length&&!job.stop;i++){let b=get();if(!b)break;if(b.p[i]&&b.p[i][1])continue;
+   say(`Übersetze ${i+1} von ${src.length} …`);const out=[];for(const c of trChunks(src[i])){if(job.stop)break;out.push(await trOne(c,eng,d))}
+   if(job.stop)break;b=get();if(!b)break;const o=out.join(' ');if(o&&b.p[i]&&b.p[i][0]===src[i]&&!b.p[i][1]){b.p[i]=d==='de'?[o,src[i]]:[src[i],o];saveMY()}
    await new Promise(r=>setTimeout(r,0))}
  }catch(e){trErr={t:title,m:String(e&&e.message||e).slice(0,160)}}
- TRJ=null;redraw()}
+ const b=get();if(b&&d==='de'){if(b.p.every(x=>x[1])){delete b.src;b.org='de';saveMY()}rebuild();stats()}
+ TRJ=null;if(view==='books'&&rb!==null&&all()[rb]&&all()[rb].t===title)drawBooks()}
 function trBox(b){if(!b.own)return'';const miss=b.p.filter(x=>!x[1]).length;
  if(TRJ&&TRJ.t===b.t)return`<div class="trbox"><span class="meta" id="trStat" role="status">${esc(TRJ.msg)}</span> <button class="btn ghost small" id="trStop">Stopp</button></div>`;
  const err=trErr&&trErr.t===b.t?`<p class="bad" role="alert" style="margin:0 0 8px">${esc(trErr.m)}</p>`:'';
- const body=`${err}${trSel('trEng')}<button class="btn small" id="trGo">${!miss?'Neu übersetzen':miss<b.p.length?`Restliche ${miss} Seiten übersetzen`:'Ganzen Text übersetzen'}</button>`;
- return miss||err?`<div class="trbox">${body}</div>`:`<details class="trbox"><summary>Übersetzung neu erstellen</summary>${body}</details>`}
+ const de=b.org==='de',lang=b.src||(de?'de':guessLang(b.p.map(x=>x[0]).join(' ')));
+ const sel=de?'':`<label class="rmode"><span class="meta">Eingefügter Text ist:</span><select id="trLang"><option value="es" ${lang==='es'?'selected':''}>Spanisch</option><option value="de" ${lang==='de'?'selected':''}>Deutsch</option></select></label>`;
+ const body=`${err}${sel}${trSel('trEng')}<button class="btn small" id="trGo"></button>`;
+ return miss||err||(!de&&lang==='de')?`<div class="trbox">${body}</div>`:`<details class="trbox"><summary>Übersetzung neu erstellen</summary>${body}</details>`}
 function bindTrBox(b){if($('trStop'))$('trStop').onclick=()=>{TRJ.stop=true;$('trStat').textContent='Wird angehalten …'};
- if($('trGo')){bindTrSel('trEng');$('trGo').onclick=()=>{rtr=true;trStart(b.t,b.p.every(x=>x[1]));drawBooks()}}}
+ if(!$('trGo'))return;bindTrSel('trEng');const miss=b.p.filter(x=>!x[1]).length,L=()=>$('trLang')?$('trLang').value:'de';
+ const lab=()=>{const l=L(),to=l==='de'?'ins Spanische':'ins Deutsche',same=((b.src||b.org)==='de')===(l==='de');
+  $('trGo').textContent=same&&miss&&miss<b.p.length?`Restliche ${miss} Seiten ${to} übersetzen`:`${miss||!same?'Ganzen Text':'Neu'} ${to} übersetzen`};
+ lab();if($('trLang'))$('trLang').onchange=lab;
+ $('trGo').onclick=()=>{if(TRJ){toast('Es läuft schon eine Übersetzung.');return}const m=MY.find(x=>x.t===b.t),l=L();if(!m)return;
+  if(l==='de'){if(m.src!=='de'){m.p=m.p.map(x=>[m.org==='de'?x[1]:x[0],'']);m.src='de';delete m.org}}
+  else if(m.src==='de'){m.p=m.p.map(x=>[x[1]||x[0],'']);delete m.src}
+  else if(m.p.every(x=>x[1]))m.p=m.p.map(x=>[x[0],'']);
+  saveMY();rebuild();stats();rtr=true;trStart(b.t);drawBooks()}}
 
 const MASTER_DAYS=21;
 const mastered=s=>!!(s&&(s.m||s.i>=MASTER_DAYS));
@@ -1124,7 +1147,7 @@ const sBase=id=>({i:0,e:2.5,n:0,...(SS[id]||{})});
 function fillSBook(){const v=$('sBook').value;const opts=['Alle Bücher',...all().map(b=>b.t)];
  $('sBook').innerHTML=opts.map(t=>`<option>${esc(t)}</option>`).join('');$('sBook').value=opts.includes(v)?v:'Alle Bücher'}
 function sentPool(){const bt=$('sBook').value,dict=$('sMode').value==='dict',out=[];
- for(const b of all()){if(bt!=='Alle Bücher'&&b.t!==bt)continue;b.p.forEach((x,i)=>{if(dict||x[1])out.push({id:'s:'+b.t+'|'+i,es:x[0],de:x[1]||'',book:b.t,pg:i+1})})}
+ for(const b of all()){if(bt!=='Alle Bücher'&&b.t!==bt)continue;b.p.forEach((x,i)=>{if(x[1]||dict&&!pend(b,x))out.push({id:'s:'+b.t+'|'+i,es:x[0],de:x[1]||'',book:b.t,pg:i+1})})}
  return out}
 const stok=t=>t.split(/\s+/).map(w=>w.toLowerCase().replace(/[¿¡?!.,;:«»"“”„()…—–]/g,'')).filter(Boolean);
 const sbase=w=>w.normalize('NFD').replace(/[̀-ͯ]/g,'');
