@@ -76,6 +76,7 @@ textarea{width:100%;min-height:90px;font:14px ui-monospace,monospace;background:
 body.hasnav main{padding-bottom:110px}body.hasnav #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .card.rpage{min-height:0;padding-block:24px 18px}.rpage .winfo{min-height:0;margin-top:6px;font-size:16px}
 .ropts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:12px}
+.trbox{margin:14px 0;font-size:15px}.trsel select{flex:1;min-width:0;max-width:380px}
 .rmode{display:flex;gap:6px;align-items:center}.rmode select{min-height:40px;padding:6px 10px;font-size:15px}
 .recres details{margin:4px auto 0;padding:0;border:0;background:none;font-size:14px}
 .recres details summary{font:14px "Source Sans 3",sans-serif;color:var(--soft);min-height:28px}
@@ -277,9 +278,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <p class="meta" style="margin:0 0 10px;font-size:13px">Erst die Wörter eines Buchs lernen, dann lesen. Gelb unterstrichen = noch nicht gelernt. Die vier Bücher sind eigens für diese App geschrieben.</p>
       <div class="books" id="bGrid"></div>
       <details id="addBk">
-        <summary>Eigenes Buch hinzufügen</summary>
-        <p class="meta">Tippe den Text eines Buchs ab, das du besitzt, oder füge ihn ein. Er bleibt nur in diesem Browser. Bekannte Wörter werden automatisch übersetzt, für den Rest trägst du die Bedeutung ein – auch später beim Lesen per Tippen aufs Wort. Bei Verben die Grundform in Klammern dahinter, z. B. „schläft (dormir)“ – dann kommt das Verb auch in „Konjugieren“.</p>
-        <input type="text" id="nbT" placeholder="Titel des Buchs" aria-label="Titel">
+        <summary>Text hinzufügen</summary>
+        <p class="meta">Tippe einen spanischen Text ab oder füge ihn ein. Mit „Speichern und übersetzen“ bekommst du gleich die deutsche Übersetzung des ganzen Textes dazu. Bekannte Wörter werden automatisch übersetzt, für den Rest trägst du die Bedeutung ein – auch später beim Lesen per Tippen aufs Wort. Bei Verben die Grundform in Klammern dahinter, z. B. „schläft (dormir)“ – dann kommt das Verb auch in „Konjugieren“.</p>
+        <input type="text" id="nbT" placeholder="Titel des Textes" aria-label="Titel">
         <textarea id="nbX" placeholder="Spanischer Text, z. B. eine Zeile pro Seite …" aria-label="Spanischer Text" style="margin-top:8px;min-height:140px;font:16px/1.5 'Source Sans 3',sans-serif"></textarea>
         <button class="btn small" id="nbGo" style="margin-top:8px">Wörter prüfen</button>
         <div id="nbW"></div>
@@ -817,7 +818,7 @@ const RMODES=[['both','Deutsch → Spanisch'],['esde','Spanisch → Deutsch'],['
 function drawBooks(){document.body.classList.remove('hasnav');$('bList').hidden=rb!==null;$('bRead').hidden=rb===null;
  if(rb===null){$('bGrid').innerHTML=all().map((b,i)=>{const f=bookWords(b),k=f.filter(known).length,mk=f.filter(x=>mastered(bS(x))).length;
   return`<div class="bk"><div class="cov" style="background:${b.col}">${esc(b.t)}</div><div class="in">
-  <div class="meta">${b.p.length} Seiten · ${k} von ${f.length} Wörtern gelernt${mk?` (${mk} beherrscht)`:''}${b.own?' · eigenes Buch':''}</div>
+  <div class="meta">${b.p.length} Seiten · ${k} von ${f.length} Wörtern gelernt${mk?` (${mk} beherrscht)`:''}${b.own?' · eigener Text':''}</div>
   <div class="prog"><i style="width:${f.length?k/f.length*100:0}%"></i></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn small" data-read="${i}">Lesen</button><button class="btn small ghost" data-learn="${i}" aria-label="Wörter lernen">Lernen</button>${b.own?`<button class="btn small ghost" data-del="${i}">${delArm===i?'Wirklich löschen?':'Löschen'}</button>`:''}</div></div></div>`}).join('');
   $('bGrid').querySelectorAll('[data-read]').forEach(x=>x.onclick=()=>{rb=+x.dataset.read;rp=0;rtr=false;drawBooks()});
@@ -831,27 +832,27 @@ function drawBooks(){document.body.classList.remove('hasnav');$('bList').hidden=
  const modeSeg=hasTr?`<label class="rmode"><span class="meta">Vorlesen:</span><select id="rMode" aria-label="Vorlesen in">${RMODES.map(([k,l])=>`<option value="${k}" ${rmode===k?'selected':''}>${l}</option>`).join('')}</select></label>`:'';
  const opts=(tr)=>`<div class="ropts">${tr?`<button class="btn ghost small" id="rTr">${rtr?'Übersetzung aus':'Übersetzung'}</button>`:''}${modeSeg}</div>
   <div class="ropts"><button class="btn ghost small" id="rLearn">Wörter dieses Buchs lernen</button><button class="btn ghost small" id="rWrite">Sätze dieses Buchs schreiben</button></div>`;
- document.body.classList.add('hasnav');
- const head=`<div class="bar"><button class="btn ghost small" id="rBack">← Alle Bücher</button><span class="meta">${esc(b.t)}${rfull?` · ${b.p.length} Seiten`:` · Seite ${rp+1} von ${b.p.length}`}</span><span style="margin-inline-start:auto">${viewSeg}</span></div>`;
+ const trTop=!!(b.own&&((TRJ&&TRJ.t===b.t)||(trErr&&trErr.t===b.t)));document.body.classList.add('hasnav');
+ const head=`<div class="bar"><button class="btn ghost small" id="rBack">← Alle Bücher</button><span class="meta">${esc(b.t)}${rfull?` · ${b.p.length} Seiten`:` · Seite ${rp+1} von ${b.p.length}`}</span><span style="margin-inline-start:auto">${viewSeg}</span></div>${trTop?trBox(b):''}`;
  if(rfull){
   $('bRead').innerHTML=`${head}<div class="card full" style="text-align:start;justify-content:flex-start">
   <p class="prose">${b.p.map(x=>wordsHTML(x[0])).join(' ')}</p>
   ${rtr&&hasTr?`<p class="prose tr">${b.p.map(x=>esc(x[1]||'')).join(' ')}</p>`:''}
   <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div></div>
-  ${opts(hasTr)}
+  ${opts(hasTr)}${trTop?'':trBox(b)}
   <nav class="rnav" aria-label="Vorlesen"><button class="btn" id="rAll">🔊 Alles vorlesen</button><button class="btn ghost" id="rStop">■ Stopp</button></nav>`;
   $('rAll').onclick=()=>speak(b.p.flatMap(partsFor));
   $('rStop').onclick=stopSpeech;
  }else{
   $('bRead').innerHTML=`${head}<div class="card rpage"><div class="page">${wordsHTML(pg[0])}</div>${rtr&&pg[1]?`<div class="tr">${esc(pg[1])}</div>`:''}${recBox('r:'+b.t+'|'+rp,pg[0],12)}
   <div class="winfo" id="wi"><span class="meta">Tippe auf ein Wort für die Bedeutung.</span></div></div>
-  ${opts(!!pg[1])}
+  ${opts(!!pg[1])}${trTop?'':trBox(b)}
   <nav class="rnav" aria-label="Seiten"><button class="btn ghost" id="rPrev" ${rp?'':'disabled'}>‹ Zurück</button><button class="btn ghost" id="rSay">🔊 Vorlesen</button><button class="btn" id="rNext">${rp<b.p.length-1?'Weiter ›':'Fertig ✓'}</button></nav>`;
   $('rPrev').onclick=()=>{rp--;drawBooks()};
   $('rNext').onclick=()=>{if(rp<b.p.length-1)rp++;else rb=null;drawBooks()};
   $('rSay').onclick=()=>speak(partsFor(pg));prewarm(pg[0]);if(pg[1])prewarm(pg[1],'de');
  }
- $('rBack').onclick=()=>{rb=null;drawBooks()};
+ bindTrBox(b);$('rBack').onclick=()=>{rb=null;drawBooks()};
  $('bRead').querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{rfull=x.dataset.view==='full';try{localStorage.setItem(FKEY,rfull?'full':'page')}catch(e){}drawBooks();window.scrollTo(0,0)});
  if($('rMode'))$('rMode').onchange=()=>{rmode=$('rMode').value;try{localStorage.setItem(RKEY,rmode)}catch(e){}if(!rfull)$('rSay').click()};
  if($('rTr'))$('rTr').onclick=()=>{rtr=!rtr;drawBooks()};
@@ -884,10 +885,59 @@ $('nbGo').onclick=()=>{const t=$('nbT').value.trim(),x=$('nbX').value.trim();
  const unk=forms.filter(f=>!gloss(f,null));draft={t,pages};
  $('nbW').innerHTML=`<p class="meta">${pages.length} Seiten, ${forms.length} verschiedene Wörter, davon ${unk.length} noch ohne Übersetzung. Leer gelassene Wörter kannst du später beim Lesen ergänzen; Namen einfach leer lassen.</p>
  <div class="newgrid">${unk.map(f=>`<label for="u-${esc(f)}"><b>${esc(f)}</b></label><input type="text" data-u="${esc(f)}" id="u-${esc(f)}" placeholder="Deutsch – Verb: liest (leer)">`).join('')}</div>
- <button class="btn" id="nbSave">Buch speichern</button>`;
- $('nbSave').onclick=()=>{const dict={};$('nbW').querySelectorAll('[data-u]').forEach(i=>{const v=i.value.trim();if(v)dict[i.dataset.u]=v});
+ ${trSel('nbEng')}
+ <div class="ropts" style="justify-content:flex-start"><button class="btn" id="nbSaveTr">Speichern und übersetzen</button><button class="btn ghost" id="nbSave">Nur speichern</button></div>`;
+ bindTrSel('nbEng');$('nbSave').onclick=()=>saveText(false);$('nbSaveTr').onclick=()=>saveText(true);
+ const saveText=tr=>{const dict={};$('nbW').querySelectorAll('[data-u]').forEach(i=>{const v=i.value.trim();if(v)dict[i.dataset.u]=v});
   MY.push({t:draft.t,p:draft.pages.map(s=>[s,'']),dict});saveMY();rebuild();stats();
-  $('nbT').value='';$('nbX').value='';$('nbW').innerHTML='<p class="meta">Gespeichert.</p>';$('addBk').open=false;drawBooks()}};
+  $('nbT').value='';$('nbX').value='';$('nbW').innerHTML='<p class="meta">Gespeichert.</p>';$('addBk').open=false;
+  if(tr){rb=all().length-1;rp=0;rtr=true;trStart(draft.t)}drawBooks();if(tr)window.scrollTo(0,0)}};
+
+/* ---------- Ganze Texte übersetzen: lokal (OPUS-MT über transformers.js) oder online (MyMemory) ---------- */
+const MTKEY='spanisch-mt-v1',MT_MODEL='Xenova/opus-mt-es-de',MT_ENG={local:'Auf dem Gerät (115 MB)',web:'Online (MyMemory)'};
+let mtEng='web';try{if(localStorage.getItem(MTKEY)==='local')mtEng='local'}catch(e){}
+let MT=null,mtP=null,TRJ=null,trErr=null;
+function trSel(id){return`<label class="rmode trsel"><span class="meta">Übersetzer:</span><select id="${id}">${Object.entries(MT_ENG).map(([k,l])=>`<option value="${k}" ${mtEng===k?'selected':''}>${l}</option>`).join('')}</select></label><p class="meta" id="${id}-n" style="margin:4px 0 8px;font-size:13px">${trNote()}</p>`}
+function trNote(){return mtEng==='web'?'Der Text wird an den Dienst MyMemory geschickt. Kostenlos sind etwa 5.000 Zeichen am Tag.':'Der Text bleibt auf dem Gerät. Einmalig werden ca. 115 MB geladen, danach gibt es kein Tageslimit.'}
+function bindTrSel(id){$(id).onchange=()=>{mtEng=$(id).value;try{localStorage.setItem(MTKEY,mtEng)}catch(e){}$(id+'-n').textContent=trNote()}}
+function loadMT(onp){if(MT)return Promise.resolve(MT);if(mtP)return mtP;
+ mtP=(async()=>{const T=await import(TF_URL);T.env.allowLocalModels=false;const files={};
+  return MT=await T.pipeline('translation',MT_MODEL,{device:'wasm',dtype:'q8',progress_callback:x=>{if(x&&x.file&&x.total){files[x.file]=[x.loaded||0,x.total];
+   const v=Object.values(files),L=v.reduce((a,f)=>a+f[0],0),A=v.reduce((a,f)=>a+f[1],0);onp(Math.round(L*100/A))}}})})();
+ mtP.catch(()=>{mtP=null});return mtP}
+/* In Stücke bis 450 Byte teilen (MyMemory erlaubt 500): erst Sätze, dann Satzteile, dann Wörter */
+const u8len=t=>new TextEncoder().encode(t).length;
+function trChunks(t,rx=[/(?<=[.!?…])\s+/,/(?<=[,;:])\s+/,/\s+/]){t=t.trim();if(!t)return[];if(!rx.length)return[t];if(rx.length<3&&u8len(t)<=450)return[t];
+ const out=[];let c='';for(const x of t.split(rx[0])){if(u8len(x)>450){if(c)out.push(c);c='';out.push(...trChunks(x,rx.slice(1)));continue}
+  if(c&&(rx.length===3||u8len(c+' '+x)>450)){out.push(c);c=x}else c=c?c+' '+x:x}
+ if(c)out.push(c);return out}
+async function trOne(t,eng){if(!/\p{L}/u.test(t))return t;
+ if(eng==='local'){const o=await MT(t,{max_new_tokens:400});return o[0].translation_text.trim()}
+ let j;try{const r=await fetch('https://api.mymemory.translated.net/get?langpair=es%7Cde&q='+encodeURIComponent(t));if(r.status===429)throw new Error('limit');j=await r.json()}catch(e){throw new Error(e.message==='limit'?'Tageslimit von MyMemory erreicht. Morgen weitermachen oder „Auf dem Gerät“ wählen.':'MyMemory ist nicht erreichbar.')}
+ const x=(j.responseData&&j.responseData.translatedText)||'';
+ if(j.quotaFinished===true||+j.responseStatus===429||/^MYMEMORY WARNING/i.test(x))throw new Error('Tageslimit von MyMemory erreicht. Morgen weitermachen oder „Auf dem Gerät“ wählen.');
+ if(+j.responseStatus!==200||!x)throw new Error('MyMemory meldet einen Fehler'+(j.responseStatus?' ('+j.responseStatus+')':'')+'.');
+ const d=document.createElement('textarea');d.innerHTML=x;return d.value.trim()}
+/* Der Text wird jedes Mal über den Titel gesucht, weil der Sync MY zwischendurch austauschen kann */
+async function trStart(title,redo){if(TRJ){toast('Es läuft schon eine Übersetzung.');return}
+ const job=TRJ={t:title,msg:'Übersetzer wird vorbereitet …',stop:false},eng=mtEng,get=()=>MY.find(b=>b.t===title);trErr=null;
+ const say=m=>{job.msg=m;if($('trStat'))$('trStat').textContent=m};
+ const redraw=()=>{if(view==='books'&&rb!==null&&all()[rb]&&all()[rb].t===title)drawBooks()};
+ try{if(eng==='local')await loadMT(p=>say(`Übersetzer wird geladen … ${p} %`));
+  const src=get()?get().p.map(x=>x[0]):[];
+  for(let i=0;i<src.length&&!job.stop;i++){let b=get();if(!b)break;if(b.p[i]&&b.p[i][1]&&!redo)continue;
+   say(`Übersetze ${i+1} von ${src.length} …`);const out=[];for(const c of trChunks(src[i])){if(job.stop)break;out.push(await trOne(c,eng))}
+   if(job.stop)break;b=get();if(!b)break;if(b.p[i]&&b.p[i][0]===src[i]){b.p[i][1]=out.join(' ');saveMY()}
+   await new Promise(r=>setTimeout(r,0))}
+ }catch(e){trErr={t:title,m:String(e&&e.message||e).slice(0,160)}}
+ TRJ=null;redraw()}
+function trBox(b){if(!b.own)return'';const miss=b.p.filter(x=>!x[1]).length;
+ if(TRJ&&TRJ.t===b.t)return`<div class="trbox"><span class="meta" id="trStat" role="status">${esc(TRJ.msg)}</span> <button class="btn ghost small" id="trStop">Stopp</button></div>`;
+ const err=trErr&&trErr.t===b.t?`<p class="bad" role="alert" style="margin:0 0 8px">${esc(trErr.m)}</p>`:'';
+ const body=`${err}${trSel('trEng')}<button class="btn small" id="trGo">${!miss?'Neu übersetzen':miss<b.p.length?`Restliche ${miss} Seiten übersetzen`:'Ganzen Text übersetzen'}</button>`;
+ return miss||err?`<div class="trbox">${body}</div>`:`<details class="trbox"><summary>Übersetzung neu erstellen</summary>${body}</details>`}
+function bindTrBox(b){if($('trStop'))$('trStop').onclick=()=>{TRJ.stop=true;$('trStat').textContent='Wird angehalten …'};
+ if($('trGo')){bindTrSel('trEng');$('trGo').onclick=()=>{rtr=true;trStart(b.t,b.p.every(x=>x[1]));drawBooks()}}}
 
 const MASTER_DAYS=21;
 const mastered=s=>!!(s&&(s.m||s.i>=MASTER_DAYS));
@@ -1702,7 +1752,7 @@ async function syncNow(){if(!SY.tok)return;if(syBusy){syAgain=true;return}syBusy
  catch(e){SY.err=e.message||'Keine Verbindung';if(e.code===404){SY.gist='';syAgain=true}if(e.code===401){SY.tok='';SY.gist=''}}
  saveSY();syBusy=false;drawSync();if(syAgain){syAgain=false;syncNow()}}
 function drawSync(msg){const el=$('sync');$('mBtn').classList.toggle('on',!!SY.tok&&!SY.err);
- if(!SY.tok){el.innerHTML=`<b>Sync über GitHub</b><span class="meta">Fortschritt und eigene Bücher zwischen Handy und Desktop abgleichen. <a href="https://github.com/settings/tokens/new?scopes=gist&description=Spanisch%20%C3%BCben" target="_blank" rel="noopener">Token anlegen</a> (nur Recht „gist“), dann hier einfügen:</span>
+ if(!SY.tok){el.innerHTML=`<b>Sync über GitHub</b><span class="meta">Fortschritt und eigene Texte zwischen Handy und Desktop abgleichen. <a href="https://github.com/settings/tokens/new?scopes=gist&description=Spanisch%20%C3%BCben" target="_blank" rel="noopener">Token anlegen</a> (nur Recht „gist“), dann hier einfügen:</span>
   <input type="password" id="syTok" placeholder="ghp_…" autocomplete="off" aria-label="GitHub-Token"><div class="row"><button class="btn small" id="syGo">Verbinden</button></div>${SY.err?`<span class="meta" style="color:var(--bad)">${esc(SY.err)}</span>`:''}`;
   $('syGo').onclick=()=>{const t=$('syTok').value.trim();if(!t)return;SY.tok=t;SY.gist='';SY.err='';saveSY();syncNow()};return}
  const when=SY.last?new Date(SY.last).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'noch nie';

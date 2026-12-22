@@ -4,7 +4,7 @@ Spanisch-Lern-App als eine einzige HTML-Datei (`index.html`), läuft direkt im B
 https://derdude42.github.io/Learn_Language/
 
 ## Funktionen
-- **Bücher:** kurze Kleinkinderbücher zum Lesen, Wörter antippen für Bedeutung und Aussprache, Vorlesen (Deutsch → Spanisch, Spanisch → Deutsch, nur eine Sprache), seitenweise oder als Komplettansicht am Stück. Eigene Bücher per Text einfügen.
+- **Bücher:** kurze Kleinkinderbücher zum Lesen, Wörter antippen für Bedeutung und Aussprache, Vorlesen (Deutsch → Spanisch, Spanisch → Deutsch, nur eine Sprache), seitenweise oder als Komplettansicht am Stück. Eigene Texte hinzufügen und komplett ins Deutsche übersetzen lassen.
 - **Karteikarten:** Wiederholung nach Anki-Prinzip, Tipp mit erstem Buchstaben und Unterstrichen, beherrschte Wörter werden aussortiert.
 - **Schreiben:** Wörter tippen, Sondertasten für á é í ó ú ñ ü ¿ ¡.
 - **Sätze schreiben:** ganze Sätze aus den Büchern als Übersetzung (Deutsch → Spanisch) oder Diktat, mit Markierung falscher Wörter und eigenem Wiederholungsplan.
@@ -15,6 +15,13 @@ https://derdude42.github.io/Learn_Language/
 - **Wortliste:** Suche, Lernstand, Fortschritt sichern/übertragen.
 
 Der Lernfortschritt wird nur im Browser gespeichert (localStorage). Sprachausgabe über die Stimme des Browsers/Geräts.
+
+## Übersetzer
+Eigene Texte (Spanisch → Deutsch) werden wahlweise übersetzt:
+- **Auf dem Gerät:** [OPUS-MT](https://huggingface.co/Xenova/opus-mt-es-de) der Universität Helsinki über transformers.js, einmalig ca. 115 MB Download, danach ohne Tageslimit.
+- **Online:** Schnittstelle von [MyMemory](https://mymemory.translated.net/doc/spec.php), ohne Schlüssel, mit Tageslimit. Der Text wird dabei an den Dienst geschickt.
+
+DeepL lässt sich nicht direkt aus dem Browser aufrufen und bräuchte einen eigenen Zwischenserver.
 
 ## Sprachausgabe
 Standard ist eine natürliche **Piper**-Stimme, die per [vits-web](https://github.com/diffusionstudio/vits-web) (MIT) und ONNX Runtime direkt im Browser läuft. Das Stimmmodell (ca. 20–110 MB je nach Stimme) wird einmalig von Hugging Face geladen und im Browser gespeichert (Origin Private File System), danach offline nutzbar. Ist sie nicht verfügbar, spricht die Browserstimme.
